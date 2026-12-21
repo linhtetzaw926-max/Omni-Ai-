@@ -1,0 +1,9 @@
+services:
+  - type: web
+    name: omni-ai-studio
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
