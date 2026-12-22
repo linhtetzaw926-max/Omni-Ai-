@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="5.5.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="6.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -183,7 +183,7 @@ async def _prewarm_all_samples() -> None:
     if not shutil.which("ffmpeg"):
         return
     # Warm Thiha & Nilar first (Recap + most popular)
-    priority = ["thiha", "nilar"] + [k for k in VOICE_PRESETS.keys() if k not in ("thiha", "nilar")]
+    priority = ["thiha", "nilar", "ko_aung", "min_thant"] + [k for k in VOICE_PRESETS.keys() if k not in ("thiha", "nilar", "ko_aung", "min_thant")]
     for vid in priority:
         if _get_cached_sample_path(vid):
             continue
@@ -400,7 +400,7 @@ def serve_app():
     if app_file.exists():
         return FileResponse(app_file, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
     return JSONResponse({"status": "ok",
-        "version": "5.5.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
+        "version": "6.0.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
 
 
 @app.get("/health")

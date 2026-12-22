@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v5.5.0</title>
+  <title>Omni AI — Movie Recap Studio · v6.0.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -18,7 +18,21 @@
       --text-main: #f8fafc;
     }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    input, textarea, [contenteditable="true"], .allow-select {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    html, body {
+      overscroll-behavior-y: none;
+    }
 
     html, body {
       margin: 0; padding: 0; min-height: 100vh;
@@ -510,27 +524,49 @@
         <div id="s2VoicePanel" class="hidden glass rounded-[22px] p-3.5 flex-col gap-3 border border-sky-300/25">
           <div id="s2VoicePanelHeader" class="text-[12px] font-semibold text-slate-200">မြန်မာဘာသာ Voice AI ရွေးချယ်ပါ</div>
           <div id="s2RecapVoicesGrid" class="grid grid-cols-2 gap-2.5">
-            <div data-voice="female" class="voice-opt rounded-2xl p-3 text-center border border-white/15 bg-white/[0.05] transition flex flex-col items-center gap-1.5 cursor-pointer">
-              <div class="w-12 h-12 rounded-full bg-pink-500/20 border border-pink-300/40 flex items-center justify-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <div data-voice="nilar" class="voice-opt rounded-2xl p-2.5 text-center border border-white/15 bg-white/[0.05] transition flex flex-col items-center gap-1.5 cursor-pointer">
+              <div class="w-11 h-11 rounded-full bg-pink-500/20 border border-pink-300/40 flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="8" r="4"/>
                   <path d="M5 20c0-3.8 3.1-6.5 7-6.5s7 2.7 7 6.5"/>
                 </svg>
               </div>
-              <span class="text-[14px] font-bold text-white">နီလာ (Nilar)</span>
-              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-300/35">Female · Edge TTS</span>
-              <button type="button" data-recap-sample="nilar" class="mt-0.5 px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400/30 border border-white/15 text-[10.5px] font-bold text-amber-200">▶ Sample</button>
+              <span class="text-[13px] font-bold text-white">နီလာ (Nilar)</span>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-pink-500/20 text-pink-200 border border-pink-300/35">Female · Native</span>
+              <button type="button" data-recap-sample="nilar" class="mt-0.5 px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400/30 border border-white/15 text-[10px] font-bold text-amber-200">▶ Sample</button>
             </div>
-            <div data-voice="male" class="voice-opt rounded-2xl p-3 text-center border border-white/15 bg-white/[0.05] transition flex flex-col items-center gap-1.5 cursor-pointer">
-              <div class="w-12 h-12 rounded-full bg-sky-500/20 border border-sky-300/40 flex items-center justify-center">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <div data-voice="thiha" class="voice-opt rounded-2xl p-2.5 text-center border border-white/15 bg-white/[0.05] transition flex flex-col items-center gap-1.5 cursor-pointer">
+              <div class="w-11 h-11 rounded-full bg-sky-500/20 border border-sky-300/40 flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <circle cx="12" cy="8" r="4"/>
                   <path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/>
                 </svg>
               </div>
-              <span class="text-[14px] font-bold text-white">သီဟ (Thiha)</span>
-              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-300/35">Male · Edge TTS</span>
-              <button type="button" data-recap-sample="thiha" class="mt-0.5 px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400/30 border border-white/15 text-[10.5px] font-bold text-amber-200">▶ Sample</button>
+              <span class="text-[13px] font-bold text-white">သီဟ (Thiha)</span>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-200 border border-sky-300/35">Male · Native</span>
+              <button type="button" data-recap-sample="thiha" class="mt-0.5 px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400/30 border border-white/15 text-[10px] font-bold text-amber-200">▶ Sample</button>
+            </div>
+            <div data-voice="ko_aung" class="voice-opt rounded-2xl p-2.5 text-center border border-white/15 bg-white/[0.05] transition flex flex-col items-center gap-1.5 cursor-pointer">
+              <div class="w-11 h-11 rounded-full bg-amber-500/20 border border-amber-300/40 flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fcd34d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/>
+                </svg>
+              </div>
+              <span class="text-[13px] font-bold text-white">ကိုအောင် (Ko Aung)</span>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-300/35">Male · Deep Recap</span>
+              <button type="button" data-recap-sample="ko_aung" class="mt-0.5 px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400/30 border border-white/15 text-[10px] font-bold text-amber-200">▶ Sample</button>
+            </div>
+            <div data-voice="min_thant" class="voice-opt rounded-2xl p-2.5 text-center border border-white/15 bg-white/[0.05] transition flex flex-col items-center gap-1.5 cursor-pointer">
+              <div class="w-11 h-11 rounded-full bg-emerald-500/20 border border-emerald-300/40 flex items-center justify-center">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#6ee7b7" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="8" r="4"/>
+                  <path d="M4.5 20c0-4 3.4-6.5 7.5-6.5s7.5 2.5 7.5 6.5"/>
+                </svg>
+              </div>
+              <span class="text-[13px] font-bold text-white">မင်းသန့် (Min Thant)</span>
+              <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-200 border border-emerald-300/35">Male · Energetic</span>
+              <button type="button" data-recap-sample="min_thant" class="mt-0.5 px-3 py-1 rounded-full bg-white/10 hover:bg-amber-400/30 border border-white/15 text-[10px] font-bold text-amber-200">▶ Sample</button>
             </div>
           </div>
           <div id="s2DubbingVoicesGrid" class="hidden grid grid-cols-2 gap-2"></div>
@@ -1539,9 +1575,16 @@
         showScreen('screen3EditView');
       });
 
-      // Voice Picker on Screen 2 (Female / Male Burmese AI)
+      // Voice Picker on Screen 2 (4 Distinct Edge TTS Recap Voices: Nilar + Thiha + Ko Aung + Min Thant)
+      const RECAP_VOICE_LABELS = {
+        nilar: 'နီလာ (Nilar) · Edge TTS',
+        thiha: 'သီဟ (Thiha) · Edge TTS',
+        ko_aung: 'ကိုအောင် (Ko Aung) · Edge TTS',
+        min_thant: 'မင်းသန့် (Min Thant) · Edge TTS'
+      };
+      state.recapVoiceId = state.recapVoiceId || (state.voiceType === 'female' ? 'nilar' : 'thiha');
       function updateVoiceCards() {
-        const cur = state.voiceType === 'male' ? 'male' : 'female';
+        const cur = RECAP_VOICE_LABELS[state.recapVoiceId] ? state.recapVoiceId : (state.voiceType === 'female' ? 'nilar' : 'thiha');
         document.querySelectorAll('.voice-opt[data-voice]').forEach(card => {
           const isSel = card.getAttribute('data-voice') === cur;
           if (isSel) {
@@ -1556,11 +1599,13 @@
       document.querySelectorAll('.voice-opt[data-voice]').forEach(card => {
         card.addEventListener('click', (e) => {
           if (e.target && e.target.closest('[data-recap-sample]')) return;
-          state.voiceType = card.getAttribute('data-voice') === 'male' ? 'male' : 'female';
+          const vid = card.getAttribute('data-voice') || 'thiha';
+          state.recapVoiceId = vid;
+          state.voiceType = vid === 'nilar' ? 'female' : 'male';
           updateVoiceCards();
           const lbl = document.getElementById('s2VoiceSelectedLabel');
           if (lbl && state.studioMode !== 'dubbing') {
-            lbl.textContent = state.voiceType === 'female' ? 'နီလာ (Nilar) · Edge TTS' : 'သီဟ (Thiha) · Edge TTS';
+            lbl.textContent = RECAP_VOICE_LABELS[vid] || 'သီဟ (Thiha) · Edge TTS';
           }
         });
       });
@@ -1742,13 +1787,13 @@
         document.getElementById('s2VoiceBtnTitle').textContent = isDub ? 'Dubbing ထည့်ရန်' : 'Voice အသံထည့်ပါမည်';
         document.getElementById('s2VoicePanelHeader').textContent = isDub
           ? 'မြန်မာစာ ၁၀၀% ပီသော Dubbing အသံ ၁၂ မျိုး ရွေးချယ်ပါ'
-          : 'မြန်မာဘာသာ Voice AI (သီဟ / နီလာ — Edge TTS)';
+          : 'မြန်မာဘာသာ Voice AI ၄ မျိုး (နီလာ / သီဟ / ကိုအောင် / မင်းသန့်)';
         document.getElementById('s2RecapVoicesGrid').classList.toggle('hidden', isDub || isSub);
         const dg = document.getElementById('s2DubbingVoicesGrid');
         dg.classList.toggle('hidden', !isDub);
         document.getElementById('s2VoiceSelectedLabel').textContent = isDub
           ? 'Male ၇ မျိုး + Female ၅ မျိုး ရွေးချယ်ပါ'
-          : 'သီဟ (Thiha) / နီလာ (Nilar) · Edge TTS';
+          : (RECAP_VOICE_LABELS[state.recapVoiceId] || 'နီလာ / သီဟ / ကိုအောင် / မင်းသန့် · Edge TTS');
         // Hide voice section completely when in Subtitles-only mode
         const vs = document.getElementById('s2VoiceSection');
         if (vs && isSub) { vs.classList.add('hidden'); vs.classList.remove('flex'); }
@@ -1762,7 +1807,7 @@
           const dv = DUBBING_VOICES.find(x => x.id === state.dubVoiceId) || DUBBING_VOICES[0];
           document.getElementById('s2VoiceSelectedLabel').textContent = `${dv.name} (${dv.style}) ✓`;
         } else {
-          document.getElementById('s2VoiceSelectedLabel').textContent = state.voiceType === 'female' ? 'နီလာ (Nilar) ✓' : 'သီဟ (Thiha) ✓';
+          document.getElementById('s2VoiceSelectedLabel').textContent = (RECAP_VOICE_LABELS[state.recapVoiceId] || 'သီဟ (Thiha) · Edge TTS').replace(' · Edge TTS', ' ✓');
         }
         document.getElementById('s2VoicePanel').classList.add('hidden');
         document.getElementById('s2VoicePanel').classList.remove('flex');
@@ -2117,7 +2162,7 @@
             const bPos = rel(blurBox), sPos = rel(subtitleGuide), cPos = rel(chOverlay), lPos = rel(logoOverlay);
             let cues = parseSrtCues(finalSrtText).filter(c => c.text && c.text.trim());
             const LOCAL_SERVER = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
-            const localVoiceName = state.studioMode === 'dubbing' ? (state.dubVoiceId || 'thiha') : (state.voiceType === 'female' ? 'nilar' : 'thiha');
+            const localVoiceName = state.studioMode === 'dubbing' ? (state.dubVoiceId || 'thiha') : (state.recapVoiceId || (state.voiceType === 'female' ? 'nilar' : 'thiha'));
 
             // Try real Local Server (edge-tts: my-MM-ThihaNeural / my-MM-NilarNeural) first for exact millisecond sync!
             const stream = canvas.captureStream(isMobileOrApk ? 20 : 24);
@@ -2144,7 +2189,7 @@
                 if (hRes.ok) {
                   let hVer = '';
                   try { const hj = await hRes.json(); hVer = String(hj.version || ''); } catch (e) {}
-                  if (hVer && hVer !== '5.5.0') {
+                  if (hVer && hVer !== '6.0.0') {
                     showToast(`သတိ: Render ဆာဗာက v${hVer} ဟောင်းဖြစ်နေပါတယ် — Zip အသစ်တင်ပြီး Manual Deploy လုပ်ပေးပါ`, true);
                   }
                   setP(68, `Syncing ${localVoiceName} Neural Voice${hVer ? ' (v' + hVer + ')' : ''}...`, 4);
@@ -2769,6 +2814,7 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const vid = btn.getAttribute('data-recap-sample');
+          state.recapVoiceId = vid;
           state.voiceType = vid === 'nilar' ? 'female' : 'male';
           if (typeof updateVoiceCards === 'function') updateVoiceCards();
           playDubSample(vid);
@@ -2926,10 +2972,10 @@
               if (!part) return;
               closeModal();
               const partTitle = `10h · Part ${part.index} (${fmtHms(part.start)}–${fmtHms(part.end)})`;
-              enterStudioMode('dubbing');
+              enterStudioMode('recap');
               state.modeTitle = partTitle;
               document.getElementById('s2ModeTitle').textContent = partTitle;
-              showToast(`Part ${part.index} ဖွင့်ပြီးပါပြီ — Edge TTS 12 Voices နဲ့ ထုတ်နိုင်ပါပြီ ✓`);
+              showToast(`Part ${part.index} ဖွင့်ပြီးပါပြီ — Edge TTS ၄ သံနဲ့ ထုတ်နိုင်ပါပြီ ✓`);
             });
           });
           document.getElementById('batchResetBtn').addEventListener('click', () => {
