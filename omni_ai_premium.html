@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v5.3.0</title>
+  <title>Omni AI — Movie Recap Studio · v5.4.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -534,6 +534,14 @@
             </div>
           </div>
           <div id="s2DubbingVoicesGrid" class="hidden grid grid-cols-2 gap-2"></div>
+          <div class="rounded-xl p-2 bg-white/[0.04] border border-white/10 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-semibold text-slate-300 pl-1">အသံအမြန်နှုန်း (Speed)</span>
+            <div class="flex items-center gap-1" id="s2SpeedGroup">
+              <button type="button" data-speed-rate="+0%" class="s2-speed-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold border border-amber-300/80 bg-amber-400/20 text-amber-200">1.0x</button>
+              <button type="button" data-speed-rate="+15%" class="s2-speed-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold border border-white/15 bg-white/[0.06] text-slate-300">1.15x</button>
+              <button type="button" data-speed-rate="+25%" class="s2-speed-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold border border-white/15 bg-white/[0.06] text-slate-300">1.25x</button>
+            </div>
+          </div>
           <button type="button" id="s2ConfirmVoiceBtn" class="btn-gold rounded-xl py-2.5 text-[13px] font-bold w-full">
             အတည်ပြု
           </button>
@@ -1012,6 +1020,63 @@
           return false;
         }
       }
+      function enforceShortSrtCues(rawSrt, maxDurSec = 4.5, maxWords = 10) {
+        const parsed = parseSrtCues(rawSrt).filter(c => c.text && c.text.trim());
+        if (!parsed.length) return rawSrt;
+        const out = [];
+        for (const c of parsed) {
+          const text = cleanSubText(c.text);
+          const dur = Math.max(0.5, (c.end || (c.start + 3.0)) - (c.start || 0));
+          const words = text.split(/\s+/).filter(Boolean);
+          if (dur <= maxDurSec && words.length <= maxWords) {
+            out.push({ start: c.start, end: Math.max(c.end, c.start + 0.5), text });
+            continue;
+          }
+          // Split long block cleanly into sentences first, then chunk long sentences
+          let pieces = text.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean);
+          if (pieces.length === 1) {
+            // No sentence punctuation (e.g. Burmese continuous text) -> split by words or character length
+            const chunked = [];
+            if (words.length >= 6) {
+              for (let i = 0; i < words.length; i += maxWords) {
+                chunked.push(words.slice(i, i + maxWords).join(' '));
+              }
+            } else {
+              const targetParts = Math.max(2, Math.ceil(dur / maxDurSec));
+              const step = Math.max(1, Math.ceil(text.length / targetParts));
+              for (let i = 0; i < text.length; i += step) {
+                const seg = text.slice(i, i + step).trim();
+                if (seg) chunked.push(seg);
+              }
+            }
+            pieces = chunked;
+          } else {
+            // Further split any individual sentence that is still too long
+            const refined = [];
+            for (const p of pieces) {
+              const pw = p.split(/\s+/).filter(Boolean);
+              if (pw.length > maxWords + 3) {
+                for (let i = 0; i < pw.length; i += maxWords) {
+                  refined.push(pw.slice(i, i + maxWords).join(' '));
+                }
+              } else {
+                refined.push(p);
+              }
+            }
+            pieces = refined;
+          }
+          const totalWeight = pieces.reduce((acc, p) => acc + Math.max(1, p.length), 0);
+          let cursor = c.start;
+          for (let idx = 0; idx < pieces.length; idx++) {
+            const p = pieces[idx];
+            const share = (Math.max(1, p.length) / totalWeight) * dur;
+            const segEnd = (idx === pieces.length - 1) ? c.end : Math.min(c.end, cursor + Math.max(0.6, share));
+            out.push({ start: cursor, end: Math.max(segEnd, cursor + 0.5), text: p });
+            cursor = segEnd;
+          }
+        }
+        return buildSrtFromCues(out);
+      }
       function parseSrtCues(srtText) {
         return stripCodeFences(srtText).split(/\n\s*\n/).filter(Boolean).map(blk => {
           const lines = blk.split('\n');
@@ -1110,13 +1175,13 @@
               }
               flush();
               if (cues.length) {
-                return cues.map((c, idx) => `${idx + 1}\n${formatTimeSrt(c.start)} --> ${formatTimeSrt(c.end)}\n${c.text}`).join('\n\n');
+                return enforceShortSrtCues(cues.map((c, idx) => `${idx + 1}\n${formatTimeSrt(c.start)} --> ${formatTimeSrt(c.end)}\n${c.text}`).join('\n\n'));
               }
             }
             if (Array.isArray(pr.utterances) && pr.utterances.length) {
-              return pr.utterances.map((u, idx) => `${idx + 1}\n${formatTimeSrt(u.start)} --> ${formatTimeSrt(u.end)}\n${String(u.text || '').trim()}`).join('\n\n');
+              return enforceShortSrtCues(pr.utterances.map((u, idx) => `${idx + 1}\n${formatTimeSrt(u.start)} --> ${formatTimeSrt(u.end)}\n${String(u.text || '').trim()}`).join('\n\n'));
             }
-            return `1\n00:00:00,000 --> 00:00:10,000\n${pr.text || ''}`;
+            return enforceShortSrtCues(`1\n00:00:00,000 --> 00:00:10,000\n${pr.text || ''}`);
           }
           if (pr.status === 'error') throw new Error(pr.error || 'Transfer error');
         }
@@ -1497,6 +1562,20 @@
           if (lbl && state.studioMode !== 'dubbing') {
             lbl.textContent = state.voiceType === 'female' ? 'နီလာ (Nilar) · Edge TTS' : 'သီဟ (Thiha) · Edge TTS';
           }
+        });
+      });
+
+      state.voiceRate = state.voiceRate || '+0%';
+      document.querySelectorAll('.s2-speed-btn').forEach(sb => {
+        sb.addEventListener('click', () => {
+          state.voiceRate = sb.getAttribute('data-speed-rate') || '+0%';
+          document.querySelectorAll('.s2-speed-btn').forEach(b => {
+            const active = b.getAttribute('data-speed-rate') === state.voiceRate;
+            b.className = active
+              ? 's2-speed-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold border border-amber-300/80 bg-amber-400/20 text-amber-200'
+              : 's2-speed-btn px-2.5 py-1 rounded-lg text-[10.5px] font-bold border border-white/15 bg-white/[0.06] text-slate-300';
+          });
+          showToast(`အသံအမြန်နှုန်း ${sb.textContent} ရွေးပြီးပါပြီ ✓`);
         });
       });
 
@@ -1931,6 +2010,7 @@
           setP(50, 'Ready for Translation (Copy → Gemini → Paste)...', 3);
           const isDubMode = state.studioMode === 'dubbing';
           const isSubMode = state.studioMode === 'subtitles';
+          srcSrt = enforceShortSrtCues(srcSrt);
           const srcCueCount = parseSrtCues(srcSrt).filter(c => c.text && c.text.trim()).length;
           const trPrompt = isDubMode
             ? `အောက်ပါ SRT စာသားများကို မူရင်း timestamp များ မပျက်စေဘဲ မြန်မာဘာသာ စကားပြော သဘာဝကျကျ Dubbing ပုံစံ ပြန်ဆိုပေးပါ။ မြန်မာပုဒ်မ (။) မထည့်ပါနှင့်။ အပိုစာမထည့်ဘဲ SRT အတိုင်းသာ ပြန်ပေးပါ။\n\n${srcSrt}`
@@ -2005,7 +2085,7 @@
               resolve(m);
             });
           });
-          finalSrtText = stripCodeFences(translatedSrt);
+          finalSrtText = enforceShortSrtCues(stripCodeFences(translatedSrt));
           setP(62, 'Translation Loaded — Generating Edge TTS Voice...', 4);
 
           // Step 4-5: Export real video with Blur + Subtitles + Channel Name + Logo + Copyright
@@ -2056,14 +2136,14 @@
                 if (hRes.ok) {
                   let hVer = '';
                   try { const hj = await hRes.json(); hVer = String(hj.version || ''); } catch (e) {}
-                  if (hVer && hVer !== '5.3.0') {
+                  if (hVer && hVer !== '5.4.0') {
                     showToast(`သတိ: Render ဆာဗာက v${hVer} ဟောင်းဖြစ်နေပါတယ် — Zip အသစ်တင်ပြီး Manual Deploy လုပ်ပေးပါ`, true);
                   }
                   setP(68, `Syncing ${localVoiceName} Neural Voice${hVer ? ' (v' + hVer + ')' : ''}...`, 4);
                   const sRes = await fetch(`${LOCAL_SERVER}/api/tts-sync`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ srt: finalSrtText, voice: localVoiceName, rate: '+0%', gap_sec: 0.08 })
+                    body: JSON.stringify({ srt: finalSrtText, voice: localVoiceName, rate: (state.voiceRate || '+0%'), gap_sec: 0.05 })
                   });
                   if (sRes.ok) {
                     const sData = await sRes.json();

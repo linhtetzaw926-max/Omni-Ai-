@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="5.3.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="5.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -400,7 +400,7 @@ def serve_app():
     if app_file.exists():
         return FileResponse(app_file, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
     return JSONResponse({"status": "ok",
-        "version": "5.3.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
+        "version": "5.4.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
 
 
 @app.get("/health")
