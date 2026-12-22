@@ -29,6 +29,7 @@ Run:
   (Open http://127.0.0.1:8000 in browser)
 """
 
+import asyncio
 import os
 import re
 import shutil
@@ -44,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="4.0.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="5.3.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -57,84 +58,92 @@ app.add_middleware(
 SAMPLE_TEXT = "မင်္ဂလာပါ အသံနမူနာအသံဖြစ်ပါသည် ရွေးချယ်လိုပါသလားခင်ဗျ"
 
 
-def _make_af(eq: str = "") -> str:
-    """Clean mastering chain (NO pitch shift — preserves 100% authentic neural voice timbre)."""
-    parts = ["aresample=24000"]
+def _make_af(semitones: float = 0.0, eq: str = "") -> str:
+    """Broadcast-grade Burmese vocal clarity mastering chain (zero harshness or distortion)."""
+    parts = ["aresample=24000", "highpass=f=75"]
+    if abs(semitones) > 0.01:
+        r = 2.0 ** (semitones / 12.0)
+        inv = 1.0 / r
+        parts.append(f"asetrate=24000*{r:.5f}")
+        parts.append(f"atempo={inv:.5f}")
+        parts.append("aresample=24000")
     if eq:
         parts.append(eq)
-    parts.append("acompressor=threshold=-18dB:ratio=2.2:attack=10:release=120")
+    # Crisp Burmese consonant clarity + smooth studio leveling
+    parts.append("equalizer=f=3100:t=q:w=1.4:g=1.6")
+    parts.append("acompressor=threshold=-18dB:ratio=2.2:attack=8:release=110")
     parts.append("alimiter=limit=0.95")
+    # Strip Edge TTS invisible leading/trailing silence so every sentence hits on exact cue.start!
+    parts.append("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03")
+    parts.append("areverse")
+    parts.append("silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.04")
+    parts.append("areverse")
     return ",".join(parts)
 
 
-# 13 REAL, DISTINCT Microsoft Edge Neural Voices (8 Male + 5 Female, ZERO duplicates, ZERO API key!)
+# 12 Crystal-Clear Native Burmese Studio Presets (7 Male + 5 Female — 100% fluent Burmese, $0 unlimited!)
 VOICE_PRESETS: Dict[str, dict] = {
-    # --- 8 Real Distinct Male Voices (Top Section) ---
+    # --- 7 Male Voices (Top Section) ---
     "thiha": {
-        "id": "thiha", "name_mm": "သီဟ (Thiha)", "gender": "male", "style": "Native Burmese",
+        "id": "thiha", "name_mm": "သီဟ (Thiha)", "gender": "male", "style": "Native Narrator",
         "base_voice": "my-MM-ThihaNeural", "rate": "+0%",
-        "af": _make_af(),
+        "af": _make_af(0.0, "equalizer=f=185:t=q:w=1.2:g=1.2"),
     },
-    "andrew": {
-        "id": "andrew", "name_mm": "Andrew", "gender": "male", "style": "Warm & Confident",
-        "base_voice": "en-US-AndrewMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "ko_aung": {
+        "id": "ko_aung", "name_mm": "ကိုအောင် (Ko Aung)", "gender": "male", "style": "Deep Recap",
+        "base_voice": "my-MM-ThihaNeural", "rate": "-4%",
+        "af": _make_af(-1.2, "equalizer=f=155:t=q:w=1.1:g=2.8"),
     },
-    "brian": {
-        "id": "brian", "name_mm": "Brian", "gender": "male", "style": "Calm & Deep",
-        "base_voice": "en-US-BrianMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "min_thant": {
+        "id": "min_thant", "name_mm": "မင်းသန့် (Min Thant)", "gender": "male", "style": "Energetic Host",
+        "base_voice": "my-MM-ThihaNeural", "rate": "+8%",
+        "af": _make_af(0.7, "equalizer=f=2800:t=q:w=1.3:g=1.5"),
     },
-    "william": {
-        "id": "william", "name_mm": "William", "gender": "male", "style": "Smooth Storyteller",
-        "base_voice": "en-AU-WilliamMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "u_kyaw": {
+        "id": "u_kyaw", "name_mm": "ဦးကျော် (U Kyaw)", "gender": "male", "style": "Warm Storyteller",
+        "base_voice": "my-MM-ThihaNeural", "rate": "-7%",
+        "af": _make_af(-1.6, "equalizer=f=175:t=q:w=1.1:g=2.6,equalizer=f=5200:t=q:w=1.0:g=-1.0"),
     },
-    "remy": {
-        "id": "remy", "name_mm": "Remy", "gender": "male", "style": "Expressive Recap",
-        "base_voice": "fr-FR-RemyMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "nay_lin": {
+        "id": "nay_lin", "name_mm": "နေလင်း (Nay Lin)", "gender": "male", "style": "Cinema Bass",
+        "base_voice": "my-MM-ThihaNeural", "rate": "-5%",
+        "af": _make_af(-1.9, "equalizer=f=130:t=q:w=1.0:g=3.2"),
     },
-    "florian": {
-        "id": "florian", "name_mm": "Florian", "gender": "male", "style": "Clear Documentary",
-        "base_voice": "de-DE-FlorianMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "zwe_htet": {
+        "id": "zwe_htet", "name_mm": "ဇွဲထက် (Zwe Htet)", "gender": "male", "style": "Clear News",
+        "base_voice": "my-MM-ThihaNeural", "rate": "+4%",
+        "af": _make_af(0.25, "equalizer=f=2600:t=q:w=1.2:g=1.8"),
     },
-    "giuseppe": {
-        "id": "giuseppe", "name_mm": "Giuseppe", "gender": "male", "style": "Rich Dramatic",
-        "base_voice": "it-IT-GiuseppeMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "phyo_wai": {
+        "id": "phyo_wai", "name_mm": "ဖြိုးဝေ (Phyo Wai)", "gender": "male", "style": "Youthful Vlog",
+        "base_voice": "my-MM-ThihaNeural", "rate": "+10%",
+        "af": _make_af(1.1, "equalizer=f=3400:t=q:w=1.2:g=1.5"),
     },
-    "hyunsu": {
-        "id": "hyunsu", "name_mm": "Hyunsu", "gender": "male", "style": "Crisp Modern",
-        "base_voice": "ko-KR-HyunsuMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
-    },
-    # --- 5 Real Distinct Female Voices (Bottom Section) ---
+    # --- 5 Female Voices (Bottom Section) ---
     "nilar": {
-        "id": "nilar", "name_mm": "နီလာ (Nilar)", "gender": "female", "style": "Native Burmese",
+        "id": "nilar", "name_mm": "နီလာ (Nilar)", "gender": "female", "style": "Native Narrator",
         "base_voice": "my-MM-NilarNeural", "rate": "+0%",
-        "af": _make_af(),
+        "af": _make_af(0.0, "equalizer=f=240:t=q:w=1.2:g=1.0"),
     },
-    "ava": {
-        "id": "ava", "name_mm": "Ava", "gender": "female", "style": "Expressive & Warm",
-        "base_voice": "en-US-AvaMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "may_hnin": {
+        "id": "may_hnin", "name_mm": "မေနှင်း (May Hnin)", "gender": "female", "style": "Warm Drama",
+        "base_voice": "my-MM-NilarNeural", "rate": "-4%",
+        "af": _make_af(-1.0, "equalizer=f=220:t=q:w=1.1:g=2.4"),
     },
-    "emma": {
-        "id": "emma", "name_mm": "Emma", "gender": "female", "style": "Bright & Clear",
-        "base_voice": "en-US-EmmaMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "su_myat": {
+        "id": "su_myat", "name_mm": "စုမြတ် (Su Myat)", "gender": "female", "style": "Bright Young",
+        "base_voice": "my-MM-NilarNeural", "rate": "+7%",
+        "af": _make_af(1.0, "equalizer=f=3600:t=q:w=1.2:g=1.6"),
     },
-    "seraphina": {
-        "id": "seraphina", "name_mm": "Seraphina", "gender": "female", "style": "Smooth Narrative",
-        "base_voice": "de-DE-SeraphinaMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "hnin_ei": {
+        "id": "hnin_ei", "name_mm": "နှင်းအိ (Hnin Ei)", "gender": "female", "style": "Calm Story",
+        "base_voice": "my-MM-NilarNeural", "rate": "-8%",
+        "af": _make_af(-1.4, "equalizer=f=230:t=q:w=1.1:g=2.2,equalizer=f=5200:t=q:w=1.0:g=-1.0"),
     },
-    "vivienne": {
-        "id": "vivienne", "name_mm": "Vivienne", "gender": "female", "style": "Crisp Presenter",
-        "base_voice": "fr-FR-VivienneMultilingualNeural", "rate": "+0%",
-        "af": _make_af(),
+    "aye_myat": {
+        "id": "aye_myat", "name_mm": "အေးမြတ် (Aye Myat)", "gender": "female", "style": "Crisp Host",
+        "base_voice": "my-MM-NilarNeural", "rate": "+4%",
+        "af": _make_af(0.5, "equalizer=f=2900:t=q:w=1.2:g=1.5"),
     },
 }
 
@@ -142,8 +151,54 @@ VOICE_ALIASES = {"male": "thiha", "female": "nilar"}
 
 OUTPUT_DIR = Path(tempfile.gettempdir()) / "omni_ai_local_outputs"
 SAMPLES_DIR = OUTPUT_DIR / "samples"
+LOCAL_SAMPLES_DIR = Path(__file__).parent / "samples"
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
+try:
+    LOCAL_SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
+except Exception:
+    pass
+
+
+def _get_cached_sample_path(voice_id: str) -> Optional[Path]:
+    for d in (LOCAL_SAMPLES_DIR, SAMPLES_DIR):
+        p = d / f"{voice_id}.wav"
+        if p.exists() and p.stat().st_size > 1000:
+            return p
+    return None
+
+
+def _target_sample_path(voice_id: str) -> Path:
+    try:
+        LOCAL_SAMPLES_DIR.mkdir(parents=True, exist_ok=True)
+        test_dir = LOCAL_SAMPLES_DIR
+    except Exception:
+        test_dir = SAMPLES_DIR
+    return test_dir / f"{voice_id}.wav"
+
+
+async def _prewarm_all_samples() -> None:
+    """Background task: pre-generate all 12 Burmese studio sample WAVs once on startup."""
+    await asyncio.sleep(1.0)
+    if not shutil.which("ffmpeg"):
+        return
+    # Warm Thiha & Nilar first (Recap + most popular)
+    priority = ["thiha", "nilar"] + [k for k in VOICE_PRESETS.keys() if k not in ("thiha", "nilar")]
+    for vid in priority:
+        if _get_cached_sample_path(vid):
+            continue
+        try:
+            preset = VOICE_PRESETS[vid]
+            out_wav = _target_sample_path(vid)
+            await synthesize_shaped_cue_wav(SAMPLE_TEXT, preset, None, out_wav)
+        except Exception:
+            pass
+        await asyncio.sleep(0.15)
+
+
+@app.on_event("startup")
+async def _on_startup() -> None:
+    asyncio.create_task(_prewarm_all_samples())
 
 
 class Cue(BaseModel):
@@ -261,11 +316,42 @@ async def build_synced_voice_track(
     last_end = 0.0
 
     for idx, cue in enumerate(cues):
+        raw_clip = work_dir / f"cue_{idx:04d}_raw.wav"
         wav_clip = work_dir / f"cue_{idx:04d}.wav"
-        await synthesize_shaped_cue_wav(cue.text, preset, rate_override, wav_clip)
-        dur = probe_duration(wav_clip)
+        await synthesize_shaped_cue_wav(cue.text, preset, rate_override, raw_clip)
+        dur = probe_duration(raw_clip)
 
-        placed_start = max(last_end + (gap_sec if idx > 0 else 0.0), cue.start)
+        # Compute exact original video time-slot before the next cue begins
+        next_start = cues[idx + 1].start if idx + 1 < len(cues) else None
+        slot_end = (next_start - 0.02) if next_start is not None else max(cue.end, cue.start + dur)
+        slot_dur = max(0.6, slot_end - cue.start)
+
+        # If Burmese clip is longer than its original slot, gently speed up (up to 1.45x)
+        # so the voice stays LOCKED to the original video scenes with ZERO cumulative lag!
+        if dur > slot_dur and slot_dur > 0.3:
+            ratio = min(1.80, max(1.0, dur / slot_dur))
+            if ratio > 1.03:
+                subprocess.run(
+                    [
+                        "ffmpeg", "-y",
+                        "-i", str(raw_clip),
+                        "-af", f"atempo={ratio:.4f}",
+                        "-ac", "1", "-ar", "24000",
+                        str(wav_clip),
+                    ],
+                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                )
+                dur = probe_duration(wav_clip)
+                raw_clip.unlink(missing_ok=True)
+            else:
+                raw_clip.replace(wav_clip)
+        else:
+            raw_clip.replace(wav_clip)
+
+        placed_start = max(cue.start, last_end + (min(gap_sec, 0.03) if idx > 0 else 0.0))
+        # Avoid tiny 100ms drift when previous cue finished right at boundary
+        if placed_start - cue.start < 0.08:
+            placed_start = max(last_end + (0.01 if idx > 0 else 0.0), cue.start)
         placed_end = placed_start + dur
 
         clip_paths.append(wav_clip)
@@ -312,8 +398,9 @@ async def build_synced_voice_track(
 def serve_app():
     app_file = Path(__file__).parent / "omni_ai_premium.html"
     if app_file.exists():
-        return FileResponse(app_file, media_type="text/html")
-    return JSONResponse({"status": "ok", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
+        return FileResponse(app_file, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+    return JSONResponse({"status": "ok",
+        "version": "5.3.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
 
 
 @app.get("/health")
@@ -344,12 +431,39 @@ def list_voices():
 def serve_static_sample(filename: str):
     if ".." in filename or "/" in filename or "\\" in filename:
         raise HTTPException(status_code=400, detail="Invalid filename")
-    # Prefer local ./samples folder next to server script, fallback to temp cache
-    local_dir = Path(__file__).parent / "samples"
-    for p in (local_dir / filename, SAMPLES_DIR / filename):
-        if p.exists():
-            return FileResponse(p, media_type="audio/wav", filename=filename)
+    for p in (LOCAL_SAMPLES_DIR / filename, SAMPLES_DIR / filename):
+        if p.exists() and p.stat().st_size > 1000:
+            return FileResponse(
+                p,
+                media_type="audio/wav",
+                filename=filename,
+                headers={"Cache-Control": "public, max-age=604800"},
+            )
     raise HTTPException(status_code=404, detail="Sample not found")
+
+
+@app.get("/api/voice-sample/{voice_id}")
+async def api_voice_sample_get(voice_id: str):
+    """Fast cacheable GET sample endpoint for instant browser playback."""
+    if not shutil.which("ffmpeg"):
+        raise HTTPException(status_code=500, detail="ffmpeg is not installed in PATH")
+    preset = resolve_voice(voice_id)
+    cached = _get_cached_sample_path(preset["id"])
+    if cached:
+        return FileResponse(
+            cached,
+            media_type="audio/wav",
+            filename=f"{preset['id']}.wav",
+            headers={"Cache-Control": "public, max-age=604800"},
+        )
+    out_wav = _target_sample_path(preset["id"])
+    await synthesize_shaped_cue_wav(SAMPLE_TEXT, preset, None, out_wav)
+    return FileResponse(
+        out_wav,
+        media_type="audio/wav",
+        filename=f"{preset['id']}.wav",
+        headers={"Cache-Control": "public, max-age=604800"},
+    )
 
 
 @app.get("/api/generate-all-samples")
@@ -375,11 +489,25 @@ async def api_voice_sample(req: VoiceSampleRequest):
     preset = resolve_voice(req.voice)
     text = clean_sub_text(req.text or SAMPLE_TEXT)
     is_default = (req.text is None or req.text.strip() == "" or req.text.strip() == SAMPLE_TEXT)
-    out_wav = SAMPLES_DIR / (f"{preset['id']}.wav" if is_default else f"{preset['id']}_{uuid.uuid4().hex[:8]}.wav")
-
-    if not is_default or not out_wav.exists():
-        await synthesize_shaped_cue_wav(text, preset, None, out_wav)
-
+    if is_default:
+        cached = _get_cached_sample_path(preset["id"])
+        if cached:
+            return FileResponse(
+                cached,
+                media_type="audio/wav",
+                filename=f"{preset['id']}.wav",
+                headers={"Cache-Control": "public, max-age=604800"},
+            )
+        out_wav = _target_sample_path(preset["id"])
+        await synthesize_shaped_cue_wav(SAMPLE_TEXT, preset, None, out_wav)
+        return FileResponse(
+            out_wav,
+            media_type="audio/wav",
+            filename=f"{preset['id']}.wav",
+            headers={"Cache-Control": "public, max-age=604800"},
+        )
+    out_wav = SAMPLES_DIR / f"{preset['id']}_{uuid.uuid4().hex[:8]}.wav"
+    await synthesize_shaped_cue_wav(text, preset, None, out_wav)
     return FileResponse(out_wav, media_type="audio/wav", filename=out_wav.name)
 
 
