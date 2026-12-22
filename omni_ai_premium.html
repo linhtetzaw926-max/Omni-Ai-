@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v5.4.0</title>
+  <title>Omni AI — Movie Recap Studio · v5.5.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -2092,12 +2092,20 @@
           setP(72, 'Applying Blur, Subtitles, Logo & Voice...', 4);
 
           if (uploadedFile && typeof MediaRecorder !== 'undefined' && video.src) {
+            const isMobileOrApk = /Android|iPhone|iPad|iPod|wv\)/i.test(navigator.userAgent || '') || (window.innerWidth <= 520);
             const p = SIZE_PRESETS.find(x => x.id === state.screenPreset) || SIZE_PRESETS[0];
-            let outW = 1280, outH = 720;
-            if (p.id === 'tiktok' || p.id === 'reels') { outW = 720; outH = 1280; }
-            else if (p.id === 'fb') { outW = 720; outH = 900; }
-            else if (p.id === 'ig') { outW = 720; outH = 720; }
-            else if (p.id === 'original' && video.videoWidth && video.videoHeight) { outW = Math.min(1280, video.videoWidth); outH = Math.round(outW * video.videoHeight / video.videoWidth); }
+            let outW = isMobileOrApk ? 960 : 1280;
+            let outH = isMobileOrApk ? 540 : 720;
+            if (p.id === 'tiktok' || p.id === 'reels') { outW = isMobileOrApk ? 540 : 720; outH = isMobileOrApk ? 960 : 1280; }
+            else if (p.id === 'fb') { outW = isMobileOrApk ? 540 : 720; outH = isMobileOrApk ? 675 : 900; }
+            else if (p.id === 'ig') { outW = isMobileOrApk ? 540 : 720; outH = isMobileOrApk ? 540 : 720; }
+            else if (p.id === 'original' && video.videoWidth && video.videoHeight) {
+              const maxSide = isMobileOrApk ? 960 : 1280;
+              outW = Math.min(maxSide, video.videoWidth);
+              outH = Math.round(outW * video.videoHeight / video.videoWidth);
+              if (outW % 2 !== 0) outW--;
+              if (outH % 2 !== 0) outH--;
+            }
 
             const canvas = document.createElement('canvas'); canvas.width = outW; canvas.height = outH;
             const ctx = canvas.getContext('2d');
@@ -2112,7 +2120,7 @@
             const localVoiceName = state.studioMode === 'dubbing' ? (state.dubVoiceId || 'thiha') : (state.voiceType === 'female' ? 'nilar' : 'thiha');
 
             // Try real Local Server (edge-tts: my-MM-ThihaNeural / my-MM-NilarNeural) first for exact millisecond sync!
-            const stream = canvas.captureStream(24);
+            const stream = canvas.captureStream(isMobileOrApk ? 20 : 24);
             let audioCtx = null;
             let audioDest = null;
             const scheduledNodes = [];
@@ -2136,7 +2144,7 @@
                 if (hRes.ok) {
                   let hVer = '';
                   try { const hj = await hRes.json(); hVer = String(hj.version || ''); } catch (e) {}
-                  if (hVer && hVer !== '5.4.0') {
+                  if (hVer && hVer !== '5.5.0') {
                     showToast(`သတိ: Render ဆာဗာက v${hVer} ဟောင်းဖြစ်နေပါတယ် — Zip အသစ်တင်ပြီး Manual Deploy လုပ်ပေးပါ`, true);
                   }
                   setP(68, `Syncing ${localVoiceName} Neural Voice${hVer ? ' (v' + hVer + ')' : ''}...`, 4);
@@ -2197,13 +2205,24 @@
               }
             }
 
-            const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
-              ? 'video/webm;codecs=vp9,opus'
-              : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
-                ? 'video/webm;codecs=vp8,opus'
-                : 'video/webm';
+            const mime = isMobileOrApk
+              ? (MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+                  ? 'video/webm;codecs=vp8,opus'
+                  : MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+                    ? 'video/webm;codecs=vp9,opus'
+                    : 'video/webm')
+              : (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+                  ? 'video/webm;codecs=vp9,opus'
+                  : MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+                    ? 'video/webm;codecs=vp8,opus'
+                    : 'video/webm');
             exportedVideoExt = 'webm';
-            const rec = new MediaRecorder(stream, { mimeType: mime });
+            const recOpts = isMobileOrApk
+              ? { mimeType: mime, videoBitsPerSecond: 1800000, audioBitsPerSecond: 96000 }
+              : { mimeType: mime, videoBitsPerSecond: 3200000, audioBitsPerSecond: 128000 };
+            let rec;
+            try { rec = new MediaRecorder(stream, recOpts); }
+            catch (e) { rec = new MediaRecorder(stream, { mimeType: mime }); }
             const chunks = [];
             rec.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
             const doneBlob = new Promise(res => {
@@ -2231,7 +2250,7 @@
             await video.play();
             // Wait for first real decoded video frame so frame-0 and sample-0 start at exact 0.000s!
             await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-            rec.start(100);
+            rec.start(isMobileOrApk ? 500 : 150);
 
             // SINGLE MASTER CLOCK shared identically by AudioBuffer scheduling AND Subtitle rendering
             const masterWallT0 = performance.now();
@@ -2248,8 +2267,10 @@
               }
             }
 
+            let lastUiUpdateMs = 0;
             const draw = () => {
-              const nowT = audioCtx ? Math.max(0, audioCtx.currentTime - masterAudioT0) : Math.max(0, (performance.now() - masterWallT0) / 1000);
+              const nowPerf = performance.now();
+              const nowT = audioCtx ? Math.max(0, audioCtx.currentTime - masterAudioT0) : Math.max(0, (nowPerf - masterWallT0) / 1000);
               if (nowT >= capDur) { video.pause(); rec.stop(); return; }
               ctx.fillStyle = '#000'; ctx.fillRect(0, 0, outW, outH);
               const vw = video.videoWidth || outW, vh = video.videoHeight || outH;
@@ -2289,7 +2310,10 @@
                 ctx.fillStyle = state.subColor; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(cleanCueTxt, sPos.cx * outW, sPos.cy * outH, outW * 0.88);
               }
-              setP(Math.min(99, 72 + Math.round((nowT / capDur) * 27)), 'Exporting Final Video...', 5);
+              if (nowPerf - lastUiUpdateMs > 350) {
+                lastUiUpdateMs = nowPerf;
+                setP(Math.min(99, 72 + Math.round((nowT / capDur) * 27)), 'Exporting Final Video...', 5);
+              }
               requestAnimationFrame(draw);
             };
             requestAnimationFrame(draw);
