@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="6.0.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="7.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -83,67 +83,57 @@ def _make_af(semitones: float = 0.0, eq: str = "") -> str:
 
 # 12 Crystal-Clear Native Burmese Studio Presets (7 Male + 5 Female — 100% fluent Burmese, $0 unlimited!)
 VOICE_PRESETS: Dict[str, dict] = {
-    # --- 7 Male Voices (Top Section) ---
+    # --- 6 Clearly Distinct Male Voices (Wide spacing: -3.8 st to +3.4 st) ---
+    "nay_lin": {
+        "id": "nay_lin", "name_mm": "နေလင်း (Nay Lin)", "gender": "male", "style": "Cinema Bass",
+        "base_voice": "my-MM-ThihaNeural", "rate": "-10%",
+        "af": _make_af(-3.8, "equalizer=f=110:t=q:w=1.0:g=4.8"),
+    },
+    "u_kyaw": {
+        "id": "u_kyaw", "name_mm": "ဦးကျော် (U Kyaw)", "gender": "male", "style": "Warm Elder",
+        "base_voice": "my-MM-ThihaNeural", "rate": "-14%",
+        "af": _make_af(-2.5, "equalizer=f=175:t=q:w=1.1:g=3.4,equalizer=f=4800:t=q:w=1.0:g=-2.2"),
+    },
+    "ko_aung": {
+        "id": "ko_aung", "name_mm": "ကိုအောင် (Ko Aung)", "gender": "male", "style": "Deep Recap",
+        "base_voice": "my-MM-ThihaNeural", "rate": "-5%",
+        "af": _make_af(-1.3, "equalizer=f=150:t=q:w=1.1:g=3.0"),
+    },
     "thiha": {
         "id": "thiha", "name_mm": "သီဟ (Thiha)", "gender": "male", "style": "Native Narrator",
         "base_voice": "my-MM-ThihaNeural", "rate": "+0%",
         "af": _make_af(0.0, "equalizer=f=185:t=q:w=1.2:g=1.2"),
     },
-    "ko_aung": {
-        "id": "ko_aung", "name_mm": "ကိုအောင် (Ko Aung)", "gender": "male", "style": "Deep Recap",
-        "base_voice": "my-MM-ThihaNeural", "rate": "-4%",
-        "af": _make_af(-1.2, "equalizer=f=155:t=q:w=1.1:g=2.8"),
-    },
     "min_thant": {
         "id": "min_thant", "name_mm": "မင်းသန့် (Min Thant)", "gender": "male", "style": "Energetic Host",
-        "base_voice": "my-MM-ThihaNeural", "rate": "+8%",
-        "af": _make_af(0.7, "equalizer=f=2800:t=q:w=1.3:g=1.5"),
-    },
-    "u_kyaw": {
-        "id": "u_kyaw", "name_mm": "ဦးကျော် (U Kyaw)", "gender": "male", "style": "Warm Storyteller",
-        "base_voice": "my-MM-ThihaNeural", "rate": "-7%",
-        "af": _make_af(-1.6, "equalizer=f=175:t=q:w=1.1:g=2.6,equalizer=f=5200:t=q:w=1.0:g=-1.0"),
-    },
-    "nay_lin": {
-        "id": "nay_lin", "name_mm": "နေလင်း (Nay Lin)", "gender": "male", "style": "Cinema Bass",
-        "base_voice": "my-MM-ThihaNeural", "rate": "-5%",
-        "af": _make_af(-1.9, "equalizer=f=130:t=q:w=1.0:g=3.2"),
-    },
-    "zwe_htet": {
-        "id": "zwe_htet", "name_mm": "ဇွဲထက် (Zwe Htet)", "gender": "male", "style": "Clear News",
-        "base_voice": "my-MM-ThihaNeural", "rate": "+4%",
-        "af": _make_af(0.25, "equalizer=f=2600:t=q:w=1.2:g=1.8"),
+        "base_voice": "my-MM-ThihaNeural", "rate": "+10%",
+        "af": _make_af(2.0, "equalizer=f=3000:t=q:w=1.3:g=2.4"),
     },
     "phyo_wai": {
-        "id": "phyo_wai", "name_mm": "ဖြိုးဝေ (Phyo Wai)", "gender": "male", "style": "Youthful Vlog",
-        "base_voice": "my-MM-ThihaNeural", "rate": "+10%",
-        "af": _make_af(1.1, "equalizer=f=3400:t=q:w=1.2:g=1.5"),
+        "id": "phyo_wai", "name_mm": "ဖြိုးဝေ (Phyo Wai)", "gender": "male", "style": "Bright Youth",
+        "base_voice": "my-MM-ThihaNeural", "rate": "+15%",
+        "af": _make_af(3.4, "equalizer=f=3700:t=q:w=1.2:g=2.8"),
     },
-    # --- 5 Female Voices (Bottom Section) ---
+    # --- 4 Clearly Distinct Female Voices (Wide spacing: -3.0 st to +2.8 st) ---
+    "hnin_ei": {
+        "id": "hnin_ei", "name_mm": "နှင်းအိ (Hnin Ei)", "gender": "female", "style": "Calm Deep",
+        "base_voice": "my-MM-NilarNeural", "rate": "-11%",
+        "af": _make_af(-3.0, "equalizer=f=200:t=q:w=1.1:g=3.2,equalizer=f=4800:t=q:w=1.0:g=-2.0"),
+    },
+    "may_hnin": {
+        "id": "may_hnin", "name_mm": "မေနှင်း (May Hnin)", "gender": "female", "style": "Warm Drama",
+        "base_voice": "my-MM-NilarNeural", "rate": "-5%",
+        "af": _make_af(-1.4, "equalizer=f=230:t=q:w=1.1:g=2.6"),
+    },
     "nilar": {
         "id": "nilar", "name_mm": "နီလာ (Nilar)", "gender": "female", "style": "Native Narrator",
         "base_voice": "my-MM-NilarNeural", "rate": "+0%",
         "af": _make_af(0.0, "equalizer=f=240:t=q:w=1.2:g=1.0"),
     },
-    "may_hnin": {
-        "id": "may_hnin", "name_mm": "မေနှင်း (May Hnin)", "gender": "female", "style": "Warm Drama",
-        "base_voice": "my-MM-NilarNeural", "rate": "-4%",
-        "af": _make_af(-1.0, "equalizer=f=220:t=q:w=1.1:g=2.4"),
-    },
     "su_myat": {
         "id": "su_myat", "name_mm": "စုမြတ် (Su Myat)", "gender": "female", "style": "Bright Young",
-        "base_voice": "my-MM-NilarNeural", "rate": "+7%",
-        "af": _make_af(1.0, "equalizer=f=3600:t=q:w=1.2:g=1.6"),
-    },
-    "hnin_ei": {
-        "id": "hnin_ei", "name_mm": "နှင်းအိ (Hnin Ei)", "gender": "female", "style": "Calm Story",
-        "base_voice": "my-MM-NilarNeural", "rate": "-8%",
-        "af": _make_af(-1.4, "equalizer=f=230:t=q:w=1.1:g=2.2,equalizer=f=5200:t=q:w=1.0:g=-1.0"),
-    },
-    "aye_myat": {
-        "id": "aye_myat", "name_mm": "အေးမြတ် (Aye Myat)", "gender": "female", "style": "Crisp Host",
-        "base_voice": "my-MM-NilarNeural", "rate": "+4%",
-        "af": _make_af(0.5, "equalizer=f=2900:t=q:w=1.2:g=1.5"),
+        "base_voice": "my-MM-NilarNeural", "rate": "+11%",
+        "af": _make_af(2.8, "equalizer=f=3900:t=q:w=1.2:g=2.8"),
     },
 }
 
@@ -400,7 +390,7 @@ def serve_app():
     if app_file.exists():
         return FileResponse(app_file, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
     return JSONResponse({"status": "ok",
-        "version": "6.0.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
+        "version": "7.0.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
 
 
 @app.get("/health")

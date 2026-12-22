@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v6.0.0</title>
+  <title>Omni AI — Movie Recap Studio · v7.0.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -348,6 +348,23 @@
         <div class="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-amber-200 shrink-0 text-sm">→</div>
       </button>
 
+      <!-- DUBBING 10H CARD (Placed right next to Movie recap 10 နာရီ) -->
+      <button type="button" data-tool="dubbing"
+        class="glass glass-interactive rounded-[22px] px-3.5 py-3 flex items-center gap-3 text-left w-full border border-sky-300/30">
+        <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-300/35 flex items-center justify-center shrink-0">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+        </div>
+        <div class="flex-1 min-w-0">
+          <div class="text-[15px] font-bold text-white leading-snug">Dubbing (10 နာရီထိ)</div>
+          <div id="limitDubbing" class="text-[11.5px] font-semibold text-sky-200/90 mt-0.5">Edge TTS 10 သံ · Batch Studio</div>
+          <div class="quota-track mt-1.5"><div id="barDubbing" class="quota-fill bg-gradient-to-r from-sky-400 to-cyan-200" style="width: 0%;"></div></div>
+        </div>
+        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-200 shrink-0">VOICE</span>
+      </button>
+
       <!-- BENTO 2x2 -->
       <section class="grid grid-cols-2 gap-3">
         <button type="button" data-tool="recap"
@@ -367,21 +384,20 @@
           </div>
         </button>
 
-        <button type="button" data-tool="dubbing"
-          class="glass glass-interactive rounded-[22px] p-4 text-left flex flex-col justify-between min-h-[126px]">
+        <button type="button" data-tool="thumbnail"
+          class="glass glass-interactive rounded-[22px] p-4 text-left flex flex-col justify-between min-h-[126px] border border-pink-300/25">
           <div class="flex items-start justify-between">
-            <div class="w-9 h-9 rounded-xl bg-sky-500/15 border border-sky-300/25 flex items-center justify-center">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>
+            <div class="w-9 h-9 rounded-xl bg-pink-500/15 border border-pink-300/25 flex items-center justify-center">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f9a8d4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>
               </svg>
             </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-sky-400/15 text-sky-200">VOICE</span>
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-pink-400/15 text-pink-200">PNG</span>
           </div>
           <div class="mt-3">
-            <div class="text-[15.5px] font-bold text-white">Dubbing</div>
-            <div id="limitDubbing" class="text-[12px] font-semibold text-sky-200/90 mt-0.5">သီးသန့်ဝယ်ယူရန်</div>
-            <div class="quota-track mt-2.5"><div id="barDubbing" class="quota-fill bg-gradient-to-r from-sky-400 to-cyan-200" style="width: 0%;"></div></div>
+            <div class="text-[15.5px] font-bold text-white">Thumbnail</div>
+            <div class="text-[12px] font-semibold text-pink-200/90 mt-0.5">ပုံ + စာ 4 ဒီဇိုင်းထုတ်ရန်</div>
+            <div class="quota-track mt-2.5"><div class="quota-fill bg-gradient-to-r from-pink-400 to-amber-200" style="width: 100%;"></div></div>
           </div>
         </button>
 
@@ -739,13 +755,16 @@
     </div>
 
     <div class="rounded-2xl p-3 glass flex flex-col gap-2">
-      <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Account ID</span><span id="menuAccountIdDisplay" class="font-bold text-amber-200 tracking-wider px-2 py-0.5 rounded-lg bg-amber-400/10 border border-amber-300/25" style="user-select:none;-webkit-user-select:none;" oncopy="return false;" oncut="return false;" oncontextmenu="return false;">Gmail ချိတ်ရန်</span></div>
       <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Gmail</span><span id="menuGmailDisplay" class="font-medium text-white truncate max-w-[180px]">မထည့်ရသေးပါ</span></div>
-      <div id="menuGmailBindWrap" class="flex gap-1.5 pt-0.5">
-        <input type="email" id="menuGmailInput" placeholder="yourname@gmail.com" class="api-input flex-1 min-w-0 rounded-xl px-3 py-1.5 text-[11.5px]" />
-        <button type="button" id="menuGmailBindBtn" class="btn-gold rounded-xl px-3 py-1.5 text-[11px] font-bold shrink-0">ချိတ်မည်</button>
+      <div id="menuGmailBindWrap" class="flex flex-col gap-1.5 pt-0.5">
+        <div class="flex gap-1.5">
+          <input type="email" id="menuGmailInput" placeholder="yourname@gmail.com" class="api-input flex-1 min-w-0 rounded-xl px-3 py-1.5 text-[11.5px]" />
+          <button type="button" id="menuGmailBindBtn" class="btn-gold rounded-xl px-3 py-1.5 text-[11px] font-bold shrink-0">ချိတ်မည်</button>
+        </div>
+        <button type="button" id="menuPickGmailBtn" class="rounded-xl py-1.5 px-2.5 text-[11px] font-semibold bg-white/[0.06] border border-white/15 text-amber-200 hover:bg-white/10 transition">📧 ကိုယ်ပိုင် Gmail ရွေးချယ်မည်</button>
       </div>
-      <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Package</span><span id="menuPlanDisplay" class="font-semibold text-emerald-300">Premium Lite (30 Days)</span></div>
+      <div class="flex items-center justify-between text-[12px] pt-0.5 border-t border-white/10"><span class="text-slate-300/75">Package</span><span id="menuPlanDisplay" class="font-semibold text-emerald-300">Premium Lite (30 Days)</span></div>
+      <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Account ID</span><span id="menuAccountIdDisplay" class="font-bold text-amber-200 tracking-widest px-2.5 py-0.5 rounded-lg bg-amber-400/10 border border-amber-300/25 select-none" style="user-select:none;-webkit-user-select:none;" oncopy="return false;" oncut="return false;" oncontextmenu="return false;">*****</span></div>
     </div>
 
     <!-- Premium Subscription Cards (Click to open KBZPay / TrueMoney Checkout) -->
@@ -821,14 +840,7 @@
       </div>
     </div>
 
-    <div class="rounded-2xl p-3 bg-white/[0.04] border border-dashed border-white/15 flex flex-col gap-2">
-      <div class="text-[11px] font-bold text-amber-200/90">ငှားရမ်းမှု Package (Testing Controls)</div>
-      <div id="planGrid" class="flex flex-col gap-1.5"></div>
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button type="button" id="simApiOkBtn" class="rounded-xl py-1.5 text-[11px] font-semibold border border-emerald-400/35 bg-emerald-500/15 text-emerald-200">API မကုန်သေး</button>
-        <button type="button" id="simApiOutBtn" class="rounded-xl py-1.5 text-[11px] font-semibold border border-rose-400/35 bg-rose-500/15 text-rose-200">API ကုန်သွားပြီ</button>
-      </div>
-    </div>
+
 
     <button type="button" id="adminSupportBtn" class="mt-auto rounded-2xl p-3 glass glass-interactive flex items-center justify-between text-[12.5px] font-semibold text-white">
       <span>💬 Omni Ai Admin သို့ ဆက်သွယ်ရန်</span><span class="text-amber-300">→</span>
@@ -942,11 +954,12 @@
       const toastEl = document.getElementById('toast');
       let toastTimer = null;
       function showToast(msg, isWarn) {
+        // Premium quiet mode: hide green confirmation pills so they never cover buttons
+        if (!isWarn) return;
         toastEl.textContent = msg;
-        toastEl.classList.toggle('warn', !!isWarn);
-        toastEl.classList.add('show');
+        toastEl.classList.add('warn', 'show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2800);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 3200);
       }
 
       function getPlan() { return PLANS.find(p => p.id === state.planId) || PLANS[0]; }
@@ -1381,8 +1394,8 @@
       document.getElementById('statusPillBtn').addEventListener('click', () => {
         openMenu(); aaiAcc.classList.add('open'); gemAcc.classList.add('open');
       });
-      document.getElementById('simApiOkBtn').addEventListener('click', () => { state.apiExhausted = false; renderHome(); });
-      document.getElementById('simApiOutBtn').addEventListener('click', () => { state.apiExhausted = true; renderHome(); });
+      document.getElementById('simApiOkBtn')?.addEventListener('click', () => { state.apiExhausted = false; renderHome(); });
+      document.getElementById('simApiOutBtn')?.addEventListener('click', () => { state.apiExhausted = true; renderHome(); });
 
       // ===== MODAL =====
       const mBack = document.getElementById('modalBackdrop'), mTitle = document.getElementById('modalTitle'), mBody = document.getElementById('modalBody');
@@ -1449,7 +1462,7 @@
       document.querySelectorAll('[data-tool]').forEach(btn => {
         btn.addEventListener('click', () => {
           const t = btn.getAttribute('data-tool');
-          if (t === 'recap') { state.modeTitle = 'Movie recap (မိနစ် 30)'; document.getElementById('s2ModeTitle').textContent = state.modeTitle; enterStudioMode('recap'); return; }
+          if (t === 'recap') { state.modeTitle = 'Movie recap (မိနစ် 30)'; document.getElementById('s2ModeTitle').textContent = state.modeTitle; enterStudioMode(targetMode === 'dubbing' ? 'dubbing' : 'recap'); return; }
 
           if (t === 'subtitles') {
             state.modeTitle = 'Subtitles (SRT & Video)';
@@ -1457,7 +1470,9 @@
             enterStudioMode('subtitles');
             return;
           } else if (t === 'dubbing') {
-            enterStudioMode('dubbing');
+            openBatch10hStudio('dubbing');
+          } else if (t === 'thumbnail') {
+            openThumbnailStudio();
           } else if (t === 'tts') {
             openTtsStudioModal();
           }
@@ -1633,21 +1648,20 @@
       });
 
       const DUBBING_VOICES = [
-        // 7 Crystal-Clear Native Burmese Male Studio Voices (Top Section)
-        { id: 'thiha',     name: 'သီဟ (Thiha)',         style: 'Native Narrator',   gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Charon' },
-        { id: 'ko_aung',   name: 'ကိုအောင် (Ko Aung)',   style: 'Deep Recap',        gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Orus' },
-        { id: 'min_thant', name: 'မင်းသန့် (Min Thant)', style: 'Energetic Host',    gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Puck' },
-        { id: 'u_kyaw',    name: 'ဦးကျော် (U Kyaw)',    style: 'Warm Storyteller',  gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Schedar' },
+        // 6 Clearly Distinct Native Burmese Male Voices (Edge TTS · $0 Unlimited)
         { id: 'nay_lin',   name: 'နေလင်း (Nay Lin)',     style: 'Cinema Bass',       gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Algenib' },
-        { id: 'zwe_htet',  name: 'ဇွဲထက် (Zwe Htet)',    style: 'Clear News',        gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Iapetus' },
-        { id: 'phyo_wai',  name: 'ဖြိုးဝေ (Phyo Wai)',   style: 'Youthful Vlog',     gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Fenrir' },
-        // 5 Crystal-Clear Native Burmese Female Studio Voices (Bottom Section)
-        { id: 'nilar',     name: 'နီလာ (Nilar)',         style: 'Native Narrator',   gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Kore' },
+        { id: 'u_kyaw',    name: 'ဦးကျော် (U Kyaw)',    style: 'Warm Elder',        gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Schedar' },
+        { id: 'ko_aung',   name: 'ကိုအောင် (Ko Aung)',   style: 'Deep Recap',        gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Orus' },
+        { id: 'thiha',     name: 'သီဟ (Thiha)',         style: 'Native Narrator',   gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Charon' },
+        { id: 'min_thant', name: 'မင်းသန့် (Min Thant)', style: 'Energetic Host',    gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Puck' },
+        { id: 'phyo_wai',  name: 'ဖြိုးဝေ (Phyo Wai)',   style: 'Bright Youth',      gender: 'male',   edgeVoice: 'my-MM-ThihaNeural', geminiVoice: 'Fenrir' },
+        // 4 Clearly Distinct Native Burmese Female Voices (Edge TTS · $0 Unlimited)
+        { id: 'hnin_ei',   name: 'နှင်းအိ (Hnin Ei)',    style: 'Calm Deep',         gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Despina' },
         { id: 'may_hnin',  name: 'မေနှင်း (May Hnin)',   style: 'Warm Drama',        gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Aoede' },
-        { id: 'su_myat',   name: 'စုမြတ် (Su Myat)',     style: 'Bright Young',      gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Zephyr' },
-        { id: 'hnin_ei',   name: 'နှင်းအိ (Hnin Ei)',    style: 'Calm Story',        gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Despina' },
-        { id: 'aye_myat',  name: 'အေးမြတ် (Aye Myat)',   style: 'Crisp Host',        gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Leda' }
+        { id: 'nilar',     name: 'နီလာ (Nilar)',         style: 'Native Narrator',   gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Kore' },
+        { id: 'su_myat',   name: 'စုမြတ် (Su Myat)',     style: 'Bright Young',      gender: 'female', edgeVoice: 'my-MM-NilarNeural', geminiVoice: 'Zephyr' }
       ];
+
       state.studioMode = state.studioMode || 'recap';
       state.ttsEngine = state.ttsEngine || 'edge';
       state.dubVoiceId = state.dubVoiceId || 'thiha';
@@ -1657,7 +1671,7 @@
       const DUB_SAMPLE_TEXT = 'မင်္ဂလာပါ အသံနမူနာအသံဖြစ်ပါသည် ရွေးချယ်လိုပါသလားခင်ဗျ';
       async function playDubSample(voiceId) {
         const vObj = DUBBING_VOICES.find(x => x.id === voiceId) || DUBBING_VOICES[0];
-        const engine = state.ttsEngine === 'gemini' ? 'gemini' : 'edge';
+        const engine = vObj.geminiOnly ? 'gemini' : (state.ttsEngine === 'gemini' ? 'gemini' : 'edge');
         const cacheKey = `${engine}:${voiceId}`;
         if (activeDubSampleAudio) { try { activeDubSampleAudio.pause(); } catch (e) {} activeDubSampleAudio = null; }
         if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -1670,7 +1684,7 @@
         // If user selected Edge TTS (FREE): try static samples/<id>.wav then Local/Cloud Server real edge-tts
         if (engine === 'edge') {
           const serverBase = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
-          if (serverBase) {
+          if (serverBase && !vObj.geminiOnly) {
             try {
               const stRes = await fetch(`${serverBase}/samples/${voiceId}.wav`, { method: 'GET' });
               if (stRes.ok) {
@@ -1780,19 +1794,35 @@
         }));
       }
 
+      function resetStudioVideoState() {
+        uploadedFile = null;
+        if (uploadedVideoUrl) { try { URL.revokeObjectURL(uploadedVideoUrl); } catch (e) {} uploadedVideoUrl = ''; }
+        state.fileConfirmed = false;
+        state.renderEdited = false;
+        state.savedOverlayPos = null;
+        state.voiceConfirmed = false;
+        const fi = document.getElementById('s2VideoInput'); if (fi) fi.value = '';
+        const fn = document.getElementById('s2FileName'); if (fn) fn.textContent = 'MP4 ဗီဒီယို ရွေးချယ်ပါ';
+        const rc = document.getElementById('s2RenderCheck'); if (rc) rc.textContent = 'မပြင်ရသေးပါ';
+        ['s2RenderSection', 's2VoiceSection', 's2GenSection'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+        });
+      }
       function enterStudioMode(mode) {
+        resetStudioVideoState();
         state.studioMode = (mode === 'dubbing' || mode === 'subtitles') ? mode : 'recap';
         const isDub = state.studioMode === 'dubbing';
         const isSub = state.studioMode === 'subtitles';
         document.getElementById('s2VoiceBtnTitle').textContent = isDub ? 'Dubbing ထည့်ရန်' : 'Voice အသံထည့်ပါမည်';
         document.getElementById('s2VoicePanelHeader').textContent = isDub
-          ? 'မြန်မာစာ ၁၀၀% ပီသော Dubbing အသံ ၁၂ မျိုး ရွေးချယ်ပါ'
+          ? 'Dubbing အသံ (မတူသော Edge TTS ၁၀ သံ)'
           : 'မြန်မာဘာသာ Voice AI ၄ မျိုး (နီလာ / သီဟ / ကိုအောင် / မင်းသန့်)';
         document.getElementById('s2RecapVoicesGrid').classList.toggle('hidden', isDub || isSub);
         const dg = document.getElementById('s2DubbingVoicesGrid');
         dg.classList.toggle('hidden', !isDub);
         document.getElementById('s2VoiceSelectedLabel').textContent = isDub
-          ? 'Male ၇ မျိုး + Female ၅ မျိုး ရွေးချယ်ပါ'
+          ? 'Edge TTS မတူသော ၁၀ သံ ရွေးချယ်ပါ'
           : (RECAP_VOICE_LABELS[state.recapVoiceId] || 'နီလာ / သီဟ / ကိုအောင် / မင်းသန့် · Edge TTS');
         // Hide voice section completely when in Subtitles-only mode
         const vs = document.getElementById('s2VoiceSection');
@@ -1962,6 +1992,21 @@
       });
 
       document.getElementById('s3eConfirmAllBtn').addEventListener('click', () => {
+        const srSnap = editStageBox.getBoundingClientRect();
+        const relSnap = (el, fallback) => {
+          if (!el || srSnap.width <= 0 || srSnap.height <= 0) return fallback;
+          const r = el.getBoundingClientRect();
+          return {
+            cx: Math.max(0.05, Math.min(0.95, ((r.left + r.width / 2) - srSnap.left) / srSnap.width)),
+            cy: Math.max(0.05, Math.min(0.95, ((r.top + r.height / 2) - srSnap.top) / srSnap.height))
+          };
+        };
+        state.savedOverlayPos = {
+          bPos: relSnap(blurBox, { cx: 0.5, cy: 0.80 }),
+          sPos: relSnap(subtitleGuide, { cx: 0.5, cy: 0.72 }),
+          cPos: relSnap(chOverlay, { cx: 0.5, cy: 0.12 }),
+          lPos: relSnap(logoOverlay, { cx: 0.86, cy: 0.12 })
+        };
         state.renderEdited = true;
         document.getElementById('s2RenderCheck').textContent = 'ပြင်ဆင်ပြီး ✓';
         if (state.studioMode === 'subtitles') {
@@ -2013,7 +2058,20 @@
         setGenStep(1, false);
 
         const video = document.getElementById('genPreviewVideo');
-        video.muted = (state.studioMode !== 'subtitles'); // ALWAYS muted during generation per user request!
+        video.muted = (state.studioMode !== 'subtitles');
+            if (state.studioMode === 'subtitles' && audioCtx && audioDest) {
+              try {
+                if (!video.__omniMediaSrc) {
+                  video.__omniMediaSrc = audioCtx.createMediaElementSource(video);
+                }
+                video.__omniMediaSrc.connect(audioDest);
+              } catch (e) {
+                try {
+                  const vStr = video.captureStream ? video.captureStream() : null;
+                  if (vStr) vStr.getAudioTracks().forEach(t => stream.addTrack(t));
+                } catch (e2) {}
+              }
+            } // ALWAYS muted during generation per user request!
         if (state.videoUrl) { video.src = state.videoUrl; video.currentTime = 0; }
 
         let elapsed = 0;
@@ -2159,7 +2217,11 @@
               const r = el.getBoundingClientRect();
               return sr.width > 0 ? { cx: ((r.left + r.width / 2) - sr.left) / sr.width, cy: ((r.top + r.height / 2) - sr.top) / sr.height } : { cx: 0.5, cy: 0.72 };
             };
-            const bPos = rel(blurBox), sPos = rel(subtitleGuide), cPos = rel(chOverlay), lPos = rel(logoOverlay);
+            const savedP = state.savedOverlayPos;
+            const bPos = (savedP && savedP.bPos) ? savedP.bPos : rel(blurBox);
+            const sPos = (savedP && savedP.sPos) ? savedP.sPos : rel(subtitleGuide);
+            const cPos = (savedP && savedP.cPos) ? savedP.cPos : rel(chOverlay);
+            const lPos = (savedP && savedP.lPos) ? savedP.lPos : rel(logoOverlay);
             let cues = parseSrtCues(finalSrtText).filter(c => c.text && c.text.trim());
             const LOCAL_SERVER = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
             const localVoiceName = state.studioMode === 'dubbing' ? (state.dubVoiceId || 'thiha') : (state.recapVoiceId || (state.voiceType === 'female' ? 'nilar' : 'thiha'));
@@ -2180,7 +2242,8 @@
               audioDest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
 
               let usedLocalServer = false;
-              if (LOCAL_SERVER && (state.studioMode !== 'dubbing' || state.ttsEngine !== 'gemini')) try {
+              const isGemOnlySel = Boolean(state.studioMode === 'dubbing' && DUBBING_VOICES.find(x => x.id === state.dubVoiceId)?.geminiOnly);
+              if (LOCAL_SERVER && !isGemOnlySel && (state.studioMode !== 'dubbing' || state.ttsEngine !== 'gemini')) try {
                 setP(65, 'Edge TTS ဆာဗာ ချိတ်ဆက်နေပါသည်...', 4);
                 const ctrl = new AbortController();
                 const timer = setTimeout(() => ctrl.abort(), 60000);
@@ -2189,7 +2252,7 @@
                 if (hRes.ok) {
                   let hVer = '';
                   try { const hj = await hRes.json(); hVer = String(hj.version || ''); } catch (e) {}
-                  if (hVer && hVer !== '6.0.0') {
+                  if (hVer && hVer !== '7.0.0') {
                     showToast(`သတိ: Render ဆာဗာက v${hVer} ဟောင်းဖြစ်နေပါတယ် — Zip အသစ်တင်ပြီး Manual Deploy လုပ်ပေးပါ`, true);
                   }
                   setP(68, `Syncing ${localVoiceName} Neural Voice${hVer ? ' (v' + hVer + ')' : ''}...`, 4);
@@ -2415,13 +2478,30 @@
         }
         return 'OMNI-' + ((h >>> 0).toString(36).toUpperCase().padStart(6, '0')).slice(0, 6);
       }
+      const OMNI_SEQ_KEY = 'omni_seq_registry_v1';
+      function assignSequentialOmniId(email) {
+        const clean = String(email || '').trim().toLowerCase();
+        let reg = { next: 1, map: {} };
+        try { reg = JSON.parse(localStorage.getItem(OMNI_SEQ_KEY) || 'null') || reg; } catch (e) {}
+        if (!reg.map) reg.map = {};
+        if (!reg.map[clean]) {
+          reg.map[clean] = `LhzHnw_Omni${reg.next || 1}`;
+          reg.next = (reg.next || 1) + 1;
+          try { localStorage.setItem(OMNI_SEQ_KEY, JSON.stringify(reg)); } catch (e) {}
+        }
+        return reg.map[clean];
+      }
       function syncAccountIdUI() {
         const idEl = document.getElementById('menuAccountIdDisplay');
         const gmEl = document.getElementById('menuGmailDisplay');
         const wrap = document.getElementById('menuGmailBindWrap');
         const plEl = document.getElementById('menuPlanDisplay');
-        if (state.gmail && !state.accountId) { state.accountId = computeAccountIdFromEmail(state.gmail); saveCreds(); }
-        if (idEl) idEl.textContent = state.accountId || 'Gmail ချိတ်ရန်';
+        if (state.gmail && (!state.accountId || !state.accountId.startsWith('LhzHnw_Omni'))) {
+          state.accountId = assignSequentialOmniId(state.gmail);
+          saveCreds();
+        }
+        // Always show masked ***** in UI (real LhzHnw_OmniX stays locked internally)
+        if (idEl) idEl.textContent = '*****';
         if (gmEl) gmEl.textContent = state.gmail || 'မထည့်ရသေးပါ';
         if (wrap) wrap.classList.toggle('hidden', !!state.gmail);
         if (plEl) { const p = getPlan(); plEl.textContent = `${p.name} (${p.duration})`; }
@@ -2433,10 +2513,33 @@
           if (!v || !v.includes('@')) { showToast('မှန်ကန်သော Gmail လိပ်စာ ထည့်ပေးပါ', true); return; }
           if (state.gmail) { showToast('Gmail ချိတ်ဆက်ပြီးသားဖြစ်၍ ပြောင်းမရပါ', true); return; }
           state.gmail = v;
-          state.accountId = computeAccountIdFromEmail(v);
+          state.accountId = assignSequentialOmniId(v);
           saveCreds();
           syncAccountIdUI();
-          showToast(`Account ID (${state.accountId}) အလိုအလျောက် ချိတ်ဆက်ပြီးပါပြီ ✓`);
+        });
+      }
+      const gmPickBtn = document.getElementById('menuPickGmailBtn');
+      if (gmPickBtn) {
+        gmPickBtn.addEventListener('click', () => {
+          let reg = { map: {} };
+          try { reg = JSON.parse(localStorage.getItem(OMNI_SEQ_KEY) || 'null') || reg; } catch (e) {}
+          const savedList = Object.keys(reg.map || {});
+          const inp = document.getElementById('menuGmailInput');
+          if (!savedList.length) {
+            if (inp) inp.focus();
+            showToast('Browser လုံခြုံရေးအရ Google အကောင့်များကို အလိုလိုမဆွဲနိုင်ပါ — Gmail တစ်ကြိမ်ရိုက်ထည့်ပြီး ချိတ်မည် နှိပ်ပေးပါ', true);
+            return;
+          }
+          openModal('ကိုယ်ပိုင် Gmail ရွေးချယ်မည်', savedList.map(em =>
+            `<button type="button" data-pick-gm="${em}" class="w-full rounded-xl p-2.5 text-left text-[12.5px] font-semibold bg-white/[0.06] border border-white/15 hover:border-amber-300/60 text-white">${em}</button>`
+          ).join(''));
+          document.querySelectorAll('[data-pick-gm]').forEach(b => {
+            b.addEventListener('click', () => {
+              const em = b.getAttribute('data-pick-gm');
+              if (inp) inp.value = em;
+              closeModal();
+            });
+          });
         });
       }
       // Auto-persist API keys on every edit so user never has to re-enter them
@@ -2718,7 +2821,7 @@
             let done = false;
             const serverBase = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
             // 1. Try real Edge TTS Server (/api/tts-direct) -> genuine MP3 + exact millisecond SRT
-            if (serverBase) {
+            if (serverBase && !vObj.geminiOnly) {
               try {
                 const res = await fetch(`${serverBase}/api/tts-direct`, {
                   method: 'POST',
@@ -2822,6 +2925,98 @@
       });
 
 
+
+      // === Omni AI Thumbnail Studio (Upload Image + Custom Title + 4 Cinema PNG Downloads) ===
+      function openThumbnailStudio() {
+        let thumbImg = null;
+        let thumbConfirmed = false;
+        let thumbTitle = '';
+        openModal('Thumbnail Studio · 4 ဒီဇိုင်းထုတ်ရန်', `
+          <div class="flex flex-col gap-2.5">
+            <label class="rounded-xl p-3 border border-dashed border-amber-300/40 bg-white/[0.04] text-center cursor-pointer hover:bg-white/[0.08]">
+              <input id="thumbFileInp" type="file" accept="image/*" class="hidden" />
+              <div id="thumbFileLbl" class="text-[12px] font-semibold text-amber-200">📷 ပုံထည့်ရန် နှိပ်ပါ (JPG / PNG)</div>
+            </label>
+            <input id="thumbTitleInp" type="text" placeholder="Thumbnail တွင် ထည့်မည့် ခေါင်းစဉ်/နာမည်..." class="api-input w-full rounded-xl px-3 py-2 text-[12.5px]" />
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" id="thumbConfirmBtn" class="rounded-xl py-2.5 text-[12px] font-bold bg-white/10 border border-white/20 text-white">အတည်ပြု</button>
+              <button type="button" id="thumbGenBtn" class="btn-gold rounded-xl py-2.5 text-[12.5px] font-extrabold">Generate (4 ပုံ)</button>
+            </div>
+            <div id="thumbResults" class="grid grid-cols-2 gap-2 pt-1"></div>
+          </div>
+        `);
+        document.getElementById('thumbFileInp').addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const img = new Image();
+          img.onload = () => {
+            thumbImg = img;
+            document.getElementById('thumbFileLbl').textContent = '✓ ' + f.name;
+          };
+          img.src = URL.createObjectURL(f);
+        });
+        document.getElementById('thumbConfirmBtn').addEventListener('click', () => {
+          thumbTitle = (document.getElementById('thumbTitleInp').value || '').trim();
+          if (!thumbImg) { showToast('ပုံအရင် ထည့်ပေးပါ', true); return; }
+          if (!thumbTitle) { showToast('စာသား/ခေါင်းစဉ် အရင်ရိုက်ထည့်ပေးပါ', true); return; }
+          thumbConfirmed = true;
+          document.getElementById('thumbConfirmBtn').textContent = 'အတည်ပြုပြီး ✓';
+          document.getElementById('thumbConfirmBtn').className = 'rounded-xl py-2.5 text-[12px] font-bold bg-emerald-500/25 border border-emerald-300/45 text-emerald-100';
+        });
+        document.getElementById('thumbGenBtn').addEventListener('click', () => {
+          if (!thumbConfirmed) {
+            thumbTitle = (document.getElementById('thumbTitleInp').value || '').trim();
+            if (!thumbImg) { showToast('ပုံအရင် ထည့်ပေးပါ', true); return; }
+            if (!thumbTitle) { showToast('စာသား/ခေါင်းစဉ် အရင်ရိုက်ထည့်ပေးပါ', true); return; }
+            thumbConfirmed = true;
+          }
+          const styles = [
+            { name: 'Gold Cinema', grad: 'rgba(12,10,6,0.88)', accent: '#fbbf24', text: '#fff7ed', badge: 'RECAP' },
+            { name: 'Red Action',  grad: 'rgba(69,10,10,0.88)', accent: '#ef4444', text: '#ffffff', badge: 'HOT' },
+            { name: 'Neon Drama',  grad: 'rgba(15,23,42,0.88)', accent: '#38bdf8', text: '#f0f9ff', badge: 'FULL' },
+            { name: 'Clean Dark',  grad: 'rgba(0,0,0,0.82)',    accent: '#ffffff', text: '#ffffff', badge: 'NEW' },
+          ];
+          const resEl = document.getElementById('thumbResults');
+          resEl.innerHTML = '';
+          styles.forEach((st, idx) => {
+            const c = document.createElement('canvas');
+            c.width = 1280; c.height = 720;
+            const ctx = c.getContext('2d');
+            const scale = Math.max(1280 / thumbImg.width, 720 / thumbImg.height);
+            const dw = thumbImg.width * scale, dh = thumbImg.height * scale;
+            ctx.drawImage(thumbImg, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
+            const g = ctx.createLinearGradient(0, 320, 0, 720);
+            g.addColorStop(0, 'rgba(0,0,0,0)');
+            g.addColorStop(1, st.grad);
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 300, 1280, 420);
+            ctx.strokeStyle = st.accent;
+            ctx.lineWidth = 10;
+            ctx.strokeRect(5, 5, 1270, 710);
+            ctx.fillStyle = st.accent;
+            ctx.fillRect(42, 38, 170, 56);
+            ctx.fillStyle = (st.accent === '#ffffff' || st.accent === '#fbbf24') ? '#111827' : '#ffffff';
+            ctx.font = 'bold 30px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(st.badge, 127, 66);
+            ctx.fillStyle = st.text;
+            ctx.font = 'bold 74px "Noto Sans Myanmar", "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = 'rgba(0,0,0,0.9)';
+            ctx.shadowBlur = 18;
+            ctx.fillText(thumbTitle, 640, 600, 1160);
+            ctx.shadowBlur = 0;
+
+            const url = c.toDataURL('image/png');
+            const card = document.createElement('div');
+            card.className = 'rounded-xl p-1.5 bg-black/40 border border-white/15 flex flex-col gap-1.5';
+            card.innerHTML = `<img src="${url}" class="w-full rounded-lg aspect-video object-cover" /><a href="${url}" download="OmniAI_Thumb_${idx + 1}.png" class="rounded-lg py-1 text-[10.5px] font-bold text-center bg-amber-400/20 border border-amber-300/35 text-amber-200">Download PNG</a>`;
+            resEl.appendChild(card);
+          });
+        });
+      }
+
       // === Movie Recap 10 Hours — Smart 5-Min Batch Studio (1h to 10h, Zero Mid-Sentence Cuts, Resume Tracker) ===
       const BATCH_STORE_KEY = 'omni_batch_10h_v1';
       function loadBatchState() {
@@ -2849,7 +3044,7 @@
         return parts;
       }
 
-      function openBatch10hStudio() {
+      function openBatch10hStudio(targetMode = 'recap') {
         let batch = loadBatchState() || {
           fileName: '',
           durationSec: 3600,
