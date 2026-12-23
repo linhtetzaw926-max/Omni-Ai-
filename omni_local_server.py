@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="10.0.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="12.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -946,6 +946,188 @@ def api_admin_import(payload: dict, authorization: Optional[str] = Header(defaul
         raise HTTPException(status_code=400, detail="Invalid backup JSON")
     _save_users_db(payload)
     return {"ok": True, "count": len(payload.get("users") or {})}
+
+
+# === Omni AI v11.1.0 · Master MP4 + 5-Min MP3 Chunking + Concat + Fast -c:v copy Final Mux ===
+MASTER_JOBS_DIR = Path(tempfile.gettempdir()) / "omni_master_jobs"
+MASTER_JOBS_DIR.mkdir(parents=True, exist_ok=True)
+
+def _probe_duration_sec(media_path: Path) -> float:
+    try:
+        out = subprocess.check_output([
+            "ffprobe", "-v", "error", "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1", str(media_path)
+        ], stderr=subprocess.DEVNULL, text=True, timeout=30).strip()
+        return max(0.0, float(out))
+    except Exception:
+        return 0.0
+
+@app.get("/api/master-file/{job_id}/{filename}")
+def api_get_master_file(job_id: str, filename: str):
+    if not re.fullmatch(r"[a-f0-9]{12}", job_id) or "/" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid file path")
+    target = MASTER_JOBS_DIR / job_id / filename
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="File not found")
+    media_type = "video/mp4" if filename.endswith(".mp4") else ("audio/mpeg" if filename.endswith(".mp3") else "application/octet-stream")
+    return FileResponse(target, media_type=media_type, filename=filename)
+
+@app.post("/api/audio-chunks")
+async def api_audio_chunks(
+    video: UploadFile = File(...),
+    chunk_sec: int = Form(default=300),
+):
+    """Keep Master MP4 intact on disk and slice ONLY lightweight 5-min MP3 chunks for AssemblyAI."""
+    job_id = uuid.uuid4().hex[:12]
+    job_dir = MASTER_JOBS_DIR / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    master_mp4 = job_dir / "master.mp4"
+
+    # Stream to disk to keep RAM tiny
+    with master_mp4.open("wb") as f:
+        while True:
+            blk = await video.read(1024 * 1024)
+            if not blk:
+                break
+            f.write(blk)
+
+    seg_sec = max(60, min(1800, int(chunk_sec or 300)))
+    dur = _probe_duration_sec(master_mp4)
+    chunk_pattern = str(job_dir / "chunk_%03d.mp3")
+
+    cmd = [
+        "ffmpeg", "-y", "-i", str(master_mp4),
+        "-vn", "-ac", "1", "-ar", "16000", "-b:a", "48k",
+        "-f", "segment", "-segment_time", str(seg_sec),
+        "-reset_timestamps", "1",
+        chunk_pattern,
+    ]
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if res.returncode != 0:
+        raise HTTPException(status_code=500, detail=f"FFmpeg chunk error: {res.stderr[-300:]}")
+
+    chunk_files = sorted(job_dir.glob("chunk_*.mp3"))
+    chunks = []
+    start = 0.0
+    for i, cf in enumerate(chunk_files):
+        cdur = _probe_duration_sec(cf) or float(seg_sec)
+        end = min(dur, start + cdur) if dur > 0 else (start + cdur)
+        chunks.append({
+            "index": i,
+            "part": i + 1,
+            "start_sec": round(start, 2),
+            "end_sec": round(end, 2),
+            "filename": cf.name,
+            "url": f"/api/master-file/{job_id}/{cf.name}",
+        })
+        start = end
+
+    return {
+        "ok": True,
+        "job_id": job_id,
+        "duration_sec": round(dur, 2),
+        "chunk_sec": seg_sec,
+        "chunk_count": len(chunks),
+        "chunks": chunks,
+    }
+
+@app.post("/api/concat-audio")
+async def api_concat_audio(files: List[UploadFile] = File(...)):
+    """Concatenate ordered 5-min Edge TTS MP3 files into one seamless full_voice.mp3."""
+    if not files:
+        raise HTTPException(status_code=400, detail="No audio files provided")
+    job_id = uuid.uuid4().hex[:12]
+    job_dir = MASTER_JOBS_DIR / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+
+    list_path = job_dir / "concat.txt"
+    saved = []
+    for i, uf in enumerate(files):
+        p = job_dir / f"part_{i:03d}.mp3"
+        with p.open("wb") as f:
+            while True:
+                blk = await uf.read(512 * 1024)
+                if not blk:
+                    break
+                f.write(blk)
+        saved.append(p)
+    list_path.write_text("\n".join(f"file '{p.name}'" for p in saved), encoding="utf-8")
+
+    out_mp3 = job_dir / "full_voice.mp3"
+    cmd = [
+        "ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(list_path),
+        "-c:a", "libmp3lame", "-b:a", "128k", str(out_mp3),
+    ]
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if res.returncode != 0:
+        raise HTTPException(status_code=500, detail=f"FFmpeg concat error: {res.stderr[-300:]}")
+
+    return {
+        "ok": True,
+        "job_id": job_id,
+        "duration_sec": round(_probe_duration_sec(out_mp3), 2),
+        "mp3_url": f"/api/master-file/{job_id}/full_voice.mp3",
+    }
+
+@app.post("/api/mux-final")
+async def api_mux_final(
+    voice_mp3: UploadFile = File(...),
+    master_job_id: str = Form(default=""),
+    video: Optional[UploadFile] = File(default=None),
+    srt: Optional[UploadFile] = File(default=None),
+):
+    """Mux full_voice.mp3 (+ optional soft SRT) straight onto Master MP4 using -c:v copy (ultra fast, zero quality loss)."""
+    out_job_id = uuid.uuid4().hex[:12]
+    job_dir = MASTER_JOBS_DIR / out_job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+
+    if master_job_id and re.fullmatch(r"[a-f0-9]{12}", master_job_id):
+        master_mp4 = MASTER_JOBS_DIR / master_job_id / "master.mp4"
+        if not master_mp4.exists():
+            raise HTTPException(status_code=404, detail="Master MP4 not found — please re-upload")
+    elif video is not None:
+        master_mp4 = job_dir / "master.mp4"
+        with master_mp4.open("wb") as f:
+            while True:
+                blk = await video.read(1024 * 1024)
+                if not blk:
+                    break
+                f.write(blk)
+    else:
+        raise HTTPException(status_code=400, detail="Provide master_job_id or video MP4")
+
+    voice_path = job_dir / "full_voice.mp3"
+    with voice_path.open("wb") as f:
+        while True:
+            blk = await voice_mp3.read(512 * 1024)
+            if not blk:
+                break
+            f.write(blk)
+
+    srt_path = None
+    if srt is not None:
+        srt_path = job_dir / "subtitles.srt"
+        srt_path.write_bytes(await srt.read())
+
+    out_mp4 = job_dir / "omni_final.mp4"
+    cmd = ["ffmpeg", "-y", "-i", str(master_mp4), "-i", str(voice_path)]
+    if srt_path and srt_path.exists() and srt_path.stat().st_size > 0:
+        cmd += ["-i", str(srt_path), "-map", "0:v:0", "-map", "1:a:0", "-map", "2:s:0",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "128k", "-c:s", "mov_text"]
+    else:
+        cmd += ["-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac", "-b:a", "128k"]
+    cmd += ["-shortest", "-movflags", "+faststart", str(out_mp4)]
+
+    res = subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+    if res.returncode != 0:
+        raise HTTPException(status_code=500, detail=f"FFmpeg mux error: {res.stderr[-300:]}")
+
+    return {
+        "ok": True,
+        "job_id": out_job_id,
+        "duration_sec": round(_probe_duration_sec(out_mp4), 2),
+        "video_url": f"/api/master-file/{out_job_id}/omni_final.mp4",
+    }
 
 
 if __name__ == "__main__":

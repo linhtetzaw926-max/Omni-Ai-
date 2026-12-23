@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v8.0.0</title>
+  <title>Omni AI — Movie Recap Studio · v12.0.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -341,8 +341,8 @@
           </svg>
         </div>
         <div class="flex-1 min-w-0 pr-1">
-          <div class="text-[15.5px] font-bold text-white leading-snug whitespace-nowrap" style="letter-spacing:0;">Recap to Recap</div>
-          <div class="text-[11.5px] font-semibold text-amber-200 mt-0.5 whitespace-nowrap">Recap to Recap 10 နာရီထုတ်နိုင်သည်</div>
+          <div class="text-[15.5px] font-bold text-white leading-snug whitespace-nowrap" style="letter-spacing:0;">Movie Recap to Recap</div>
+          <div class="text-[11px] font-medium text-amber-200/80 mt-0.5 whitespace-nowrap">Auto 5-Min Smart Flow</div>
         </div>
         <div class="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-amber-200 shrink-0 text-sm">→</div>
       </button>
@@ -357,7 +357,7 @@
           </svg>
         </div>
         <div class="flex-1 min-w-0">
-          <div class="text-[15px] font-bold text-white leading-snug">Dubbing (10 နာရီထိ)</div>
+          <div class="text-[15px] font-bold text-white leading-snug">Dubbing</div>
           <div id="limitDubbing" class="text-[11.5px] font-semibold text-sky-200/90 mt-0.5">Edge TTS 10 သံ · Batch Studio</div>
           <div class="quota-track mt-1.5"><div id="barDubbing" class="quota-fill bg-gradient-to-r from-sky-400 to-cyan-200" style="width: 0%;"></div></div>
         </div>
@@ -366,22 +366,16 @@
 
       <!-- BENTO 2x2 -->
       <section class="grid grid-cols-2 gap-3">
-        <button type="button" data-tool="recap"
-          class="glass glass-interactive rounded-[22px] p-4 text-left flex flex-col justify-between min-h-[126px]">
-          <div class="flex items-start justify-between">
-            <div class="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-300/25 flex items-center justify-center">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="2" y="4" width="20" height="16" rx="3"/><polygon points="10 9 15 12 10 15 10 9"/>
-              </svg>
-            </div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200">AI</span>
+        <div class="glass rounded-[22px] p-4 text-left flex flex-col justify-between opacity-55 border border-white/10 select-none">
+          <div class="flex items-center justify-between">
+            <div class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center text-slate-300 text-lg">✨</div>
+            <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300">SOON</span>
           </div>
           <div class="mt-3">
-            <div class="text-[15.5px] font-bold text-white">Recap to Recap</div>
-            <div id="limitRecap" class="text-[12px] font-semibold text-amber-200/90 mt-0.5">မိနစ် 30</div>
-            <div class="quota-track mt-2.5"><div id="barRecap" class="quota-fill bg-gradient-to-r from-amber-400 to-yellow-200" style="width: 65%;"></div></div>
+            <div class="text-[14.5px] font-bold text-slate-200">Coming Soon</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">အသစ်ထပ်ထည့်ရန်</div>
           </div>
-        </button>
+        </div>
 
         <button type="button" data-tool="thumbnail"
           class="glass glass-interactive rounded-[22px] p-4 text-left flex flex-col justify-between min-h-[126px] border border-pink-300/25">
@@ -606,6 +600,30 @@
           <span>✨</span>
           <span>Video Generation</span>
         </button>
+        <!-- Master MP4 Fast 5-Min Pipeline (Wired to /api/audio-chunks, AssemblyAI, Auto Copy Gemini, Edge TTS, /api/concat-audio, /api/mux-final) -->
+        <div id="masterMuxCard" class="rounded-2xl p-3.5 glass border border-amber-300/30 flex flex-col gap-2.5 mt-2">
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[12px] font-bold text-amber-200">⚡ Master MP4 Fast Engine (Auto 5-Min)</div>
+            <span id="mmStatusBadge" class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300">Ready</span>
+          </div>
+          <div class="text-[10.5px] text-slate-300/80 leading-snug">
+            ပထမ MP4 ကို မဖြတ်ဘဲ အသံဖိုင်သေးသေး ၅ မိနစ်စီခွဲ → SRT → Auto Copy Gemini → Voice ထုတ် → မူရင်း MP4 ပေါ် တစ်ခါတည်း ပေါင်းပေးပါမည်
+          </div>
+          <button type="button" id="mmSplitBtn" class="btn-gold rounded-xl py-2.5 px-3 text-[12px] font-extrabold w-full">
+            ① 5-Min MP3 ခွဲထုတ်မည် (Master MP4 သိမ်းထား)
+          </button>
+          <div id="mmProgressText" class="hidden text-[10.5px] text-amber-200/90 text-center"></div>
+          <div id="mmChunksList" class="hidden flex flex-col gap-2 max-h-[38vh] overflow-y-auto pr-0.5"></div>
+          <div id="mmFinalWrap" class="hidden flex flex-col gap-2 pt-1 border-t border-white/10">
+            <button type="button" id="mmMuxBtn" class="btn-emerald rounded-xl py-2.5 px-3 text-[12px] font-extrabold w-full">
+              ② Voice အားလုံးပေါင်း &amp; Master MP4 ပေါ်ထည့်မည်
+            </button>
+            <div id="mmDownloadWrap" class="hidden grid grid-cols-2 gap-1.5">
+              <a id="mmDownloadMp4" href="#" download="omni_final.mp4" class="rounded-xl py-2 px-2 text-center text-[11px] font-extrabold bg-emerald-500/25 border border-emerald-400/50 text-emerald-100">⬇ Final MP4</a>
+              <button type="button" id="mmDownloadSrt" class="rounded-xl py-2 px-2 text-center text-[11px] font-extrabold bg-amber-400/20 border border-amber-300/45 text-amber-100">⬇ Combined SRT</button>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
 
@@ -1330,14 +1348,14 @@
         document.getElementById('daysShort').textContent = plan.days;
         document.getElementById('durationValue').textContent = plan.duration;
         document.getElementById('activePlanBadge').textContent = plan.name;
-        document.getElementById('limitRecap').textContent = plan.recap;
+        const _el_limitRecap = document.getElementById('limitRecap'); if (_el_limitRecap) _el_limitRecap.textContent = plan.recap;
         document.getElementById('limitDubbing').textContent = plan.dub;
         document.getElementById('limitSubtitles').textContent = plan.sub;
-        document.getElementById('limitTts').textContent = plan.tts;
-        document.getElementById('barRecap').style.width = plan.pct[0] + '%';
+        const _el_limitTts = document.getElementById('limitTts'); if (_el_limitTts) _el_limitTts.textContent = plan.tts;
+        const _b_barRecap = document.getElementById('barRecap'); if (_b_barRecap) _b_barRecap.style.width = plan.pct[0] + '%';
         document.getElementById('barDubbing').style.width = plan.pct[1] + '%';
         document.getElementById('barSubtitles').style.width = plan.pct[2] + '%';
-        document.getElementById('barTts').style.width = plan.pct[3] + '%';
+        const _b_barTts = document.getElementById('barTts'); if (_b_barTts) _b_barTts.style.width = plan.pct[3] + '%';
 
         document.getElementById('gmailChipBtn').textContent = state.gmail || '+ Gmail ထည့်ရန်';
         document.getElementById('menuGmailDisplay').textContent = state.gmail || 'မထည့်ရသေးပါ';
@@ -1427,7 +1445,7 @@
             <span class="text-[11px] font-bold px-2.5 py-1 rounded-full ${p.id === state.planId ? 'bg-amber-300 text-black' : 'bg-white/10 text-amber-200'}">${p.id === state.planId ? 'လက်ရှိ' : 'ရွေးမည်'}</span>
           </button>`;
         openModal('ငှားရမ်းခ ဈေးနှုန်းများ', `
-          <div class="text-[12px] font-bold text-amber-200">🎬 စိတ်ကြိုက်ထုတ် ခလုပ်အကြီး (10 နာရီထုတ်နိုင်သည်)</div>
+          <div class="text-[12px] font-bold text-amber-200">🎬 စိတ်ကြိုက်ထုတ် ခလုပ်အကြီး (Auto 5-Min Flow)</div>
           ${PLANS.filter(p => p.group === 'hero').map(btnHtml).join('')}
           <div class="h-px bg-white/10"></div>
           <div class="text-[12px] font-bold text-sky-200">🧰 ကျန်တဲ့ခလုပ်များ (Recap / Dubbing / Subtitles / TTS)</div>
@@ -1472,20 +1490,15 @@
       document.getElementById('brandHomeBtn').addEventListener('click', () => showScreen('screen1View'));
       document.getElementById('openHeroRecapBtn').addEventListener('click', async () => {
         if (!(await checkToolAccessAsync('recap_10h'))) return;
-        openBatch10hStudio('recap');
+        state.modeTitle = 'Movie Recap to Recap';
+        document.getElementById('s2ModeTitle').textContent = state.modeTitle;
+        enterStudioMode('recap');
       });
 
-      // Tool cards on Screen 1 (live server check on click; Thumbnail is always FREE)
+      // Tool cards on Screen 1 (unified seamless flow; Thumbnail is always FREE)
       document.querySelectorAll('[data-tool]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const t = btn.getAttribute('data-tool');
-          if (t === 'recap') {
-            if (!(await checkToolAccessAsync('recap_30m'))) return;
-            state.modeTitle = 'Recap to Recap (မိနစ် 30)';
-            document.getElementById('s2ModeTitle').textContent = state.modeTitle;
-            enterStudioMode('recap');
-            return;
-          }
           if (t === 'subtitles') {
             if (!(await checkToolAccessAsync('subtitles'))) return;
             state.modeTitle = 'Subtitles (SRT & Video)';
@@ -1494,7 +1507,9 @@
             return;
           } else if (t === 'dubbing') {
             if (!(await checkToolAccessAsync('dubbing'))) return;
-            openBatch10hStudio('dubbing');
+            state.modeTitle = 'Dubbing';
+            document.getElementById('s2ModeTitle').textContent = state.modeTitle;
+            enterStudioMode('dubbing');
           } else if (t === 'thumbnail') {
             openThumbnailStudio(); // FREE
           } else if (t === 'tts') {
@@ -3755,6 +3770,315 @@
       setInterval(() => {
         if (state.gmail && state.gmail.includes('@')) refreshServerSubscription(false);
       }, 15000);
+
+
+      // === Omni AI v11.0.0 · Silent Background 5-Minute Auto Part Planner ===
+      function buildAuto5MinParts(durationSec, chunkSec = 300) {
+        const dur = Math.max(0, Number(durationSec) || 0);
+        if (!dur) return [];
+        const parts = [];
+        let start = 0;
+        let idx = 1;
+        while (start < dur && idx <= 120) { // up to 10 hours (120 x 5 min)
+          const end = Math.min(dur, start + chunkSec);
+          parts.push({ part: idx, startSec: start, endSec: end, status: 'pending', srt: '' });
+          start = end;
+          idx++;
+        }
+        state.autoParts = parts;
+        return parts;
+      }
+      window.buildAuto5MinParts = buildAuto5MinParts;
+
+      // Auto-build 5-min parts whenever Screen 2 video metadata loads
+      const _s2VidEl = document.getElementById('s2PreviewVideo');
+      if (_s2VidEl) {
+        _s2VidEl.addEventListener('loadedmetadata', () => {
+          const parts = buildAuto5MinParts(_s2VidEl.duration, 300);
+          const lbl = document.getElementById('s2ModeTitle');
+          if (lbl && parts.length > 1) {
+            lbl.textContent = `${state.modeTitle} · Auto ${parts.length} Parts (5m)`;
+          }
+        });
+      }
+
+
+      // === Omni AI v12.0.0 · End-to-End Master MP4 Fast Engine Controller ===
+      const mmState = { jobId: '', chunks: [], durationSec: 0 };
+
+      function mmSetStatus(txt, ok = false) {
+        const b = document.getElementById('mmStatusBadge');
+        if (b) {
+          b.textContent = txt;
+          b.className = ok
+            ? 'text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/25 border border-emerald-400/45 text-emerald-200'
+            : 'text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-amber-200';
+        }
+      }
+      function mmSetProg(txt) {
+        const p = document.getElementById('mmProgressText');
+        if (!p) return;
+        if (!txt) { p.classList.add('hidden'); p.textContent = ''; return; }
+        p.classList.remove('hidden');
+        p.textContent = txt;
+      }
+      function mmFmtTime(sec) {
+        const s = Math.max(0, Math.floor(sec || 0));
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const r = s % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return h > 0 ? `${h}:${pad(m)}:${pad(r)}` : `${pad(m)}:${pad(r)}`;
+      }
+      function mmShiftSrtTime(tc, offsetSec) {
+        const m = String(tc || '').match(/(\d+):(\d+):(\d+),(\d+)/);
+        if (!m) return tc;
+        const ms = (((+m[1]) * 3600 + (+m[2]) * 60 + (+m[3])) * 1000) + (+m[4]) + Math.round((offsetSec || 0) * 1000);
+        const t = Math.max(0, ms);
+        const hh = Math.floor(t / 3600000);
+        const mm = Math.floor((t % 3600000) / 60000);
+        const ss = Math.floor((t % 60000) / 1000);
+        const mmm = t % 1000;
+        const p2 = n => String(n).padStart(2, '0');
+        return `${p2(hh)}:${p2(mm)}:${p2(ss)},${String(mmm).padStart(3, '0')}`;
+      }
+      function mmBuildCombinedSrt() {
+        let idx = 1;
+        const out = [];
+        mmState.chunks.forEach(ch => {
+          const raw = String(ch.mySrt || ch.srcSrt || '').replace(/။/g, '').trim();
+          if (!raw) return;
+          raw.split(/\n\s*\n/).forEach(blk => {
+            const lines = blk.trim().split(/\r?\n/);
+            const tIdx = lines.findIndex(l => l.includes('-->'));
+            if (tIdx === -1) return;
+            const [a, b] = lines[tIdx].split('-->').map(x => mmShiftSrtTime(x.trim(), ch.start_sec));
+            const txt = lines.slice(tIdx + 1).join('\n').replace(/။/g, '').trim();
+            if (txt) out.push(`${idx++}\n${a} --> ${b}\n${txt}`);
+          });
+        });
+        return out.join('\n\n');
+      }
+
+      async function mmExtractSrtAssemblyAI(mp3Blob) {
+        const key = (state.assemblyKey || '').trim();
+        if (!key) throw new Error('Menu ထဲမှာ AssemblyAI API Key အရင်ထည့်ပါ');
+        const upRes = await fetch('https://api.assemblyai.com/v2/upload', {
+          method: 'POST',
+          headers: { authorization: key },
+          body: mp3Blob
+        });
+        if (!upRes.ok) throw new Error('AssemblyAI upload မအောင်မြင်ပါ');
+        const { upload_url } = await upRes.json();
+        const trRes = await fetch('https://api.assemblyai.com/v2/transcript', {
+          method: 'POST',
+          headers: { authorization: key, 'content-type': 'application/json' },
+          body: JSON.stringify({ audio_url: upload_url, speech_model: 'universal' })
+        });
+        if (!trRes.ok) throw new Error('AssemblyAI transcript မစတင်နိုင်ပါ');
+        const { id } = await trRes.json();
+        for (let i = 0; i < 120; i++) {
+          await new Promise(r => setTimeout(r, 2500));
+          const stRes = await fetch(`https://api.assemblyai.com/v2/transcript/${id}`, { headers: { authorization: key } });
+          const st = await stRes.json();
+          if (st.status === 'completed') {
+            const srtRes = await fetch(`https://api.assemblyai.com/v2/transcript/${id}/srt`, { headers: { authorization: key } });
+            let srt = (await srtRes.text()).replace(/။/g, '');
+            if (typeof enforceShortSrtCues === 'function') srt = enforceShortSrtCues(srt);
+            return srt;
+          }
+          if (st.status === 'error') throw new Error(st.error || 'AssemblyAI error');
+        }
+        throw new Error('AssemblyAI timeout');
+      }
+
+      function mmRenderChunks() {
+        const list = document.getElementById('mmChunksList');
+        const fin = document.getElementById('mmFinalWrap');
+        if (!list) return;
+        if (!mmState.chunks.length) {
+          list.classList.add('hidden');
+          if (fin) fin.classList.add('hidden');
+          return;
+        }
+        list.classList.remove('hidden');
+        if (fin) fin.classList.remove('hidden');
+        list.innerHTML = mmState.chunks.map((ch, i) => `
+          <div class="rounded-xl p-2.5 bg-white/[0.045] border border-white/12 flex flex-col gap-1.5">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="font-bold text-amber-200">Part ${ch.part} · ${mmFmtTime(ch.start_sec)} – ${mmFmtTime(ch.end_sec)}</span>
+              <span class="text-[10px] font-bold ${ch.voiceBlob ? 'text-emerald-300' : (ch.srcSrt ? 'text-sky-300' : 'text-slate-400')}">${ch.voiceBlob ? 'Voice ✓' : (ch.srcSrt ? 'SRT ✓' : 'Pending')}</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1">
+              <button type="button" data-mm-srt="${i}" class="rounded-lg py-1.5 text-[10px] font-bold bg-sky-500/20 border border-sky-300/35 text-sky-100">SRT ထုတ်</button>
+              <button type="button" data-mm-gem="${i}" class="rounded-lg py-1.5 text-[10px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-100">Copy→Gemini</button>
+              <button type="button" data-mm-tts="${i}" class="rounded-lg py-1.5 text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/40 text-emerald-100">Voice ထုတ်</button>
+            </div>
+            <textarea data-mm-paste="${i}" rows="2" placeholder="Gemini ဘာသာပြန် SRT ကို ဒီမှာ Paste ထည့်ပါ..." class="api-input w-full rounded-lg p-2 text-[10px]">${(ch.mySrt || '').replace(/</g,'&lt;')}</textarea>
+          </div>
+        `).join('');
+
+        list.querySelectorAll('[data-mm-paste]').forEach(ta => {
+          ta.addEventListener('input', () => {
+            const idx = +ta.getAttribute('data-mm-paste');
+            mmState.chunks[idx].mySrt = ta.value.replace(/။/g, '');
+          });
+        });
+
+        list.querySelectorAll('[data-mm-srt]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = +btn.getAttribute('data-mm-srt');
+            const ch = mmState.chunks[idx];
+            btn.disabled = true; btn.textContent = 'ထုတ်နေ...';
+            try {
+              mmSetProg(`Part ${ch.part}: MP3 ဆွဲပြီး AssemblyAI SRT ထုတ်နေပါသည်...`);
+              const mp3Blob = await (await fetch(`${OMNI_API_BASE}${ch.url}`)).blob();
+              ch.srcSrt = await mmExtractSrtAssemblyAI(mp3Blob);
+              mmSetProg(`Part ${ch.part}: SRT ထုတ်ပြီး ✓`);
+              mmRenderChunks();
+            } catch (e) {
+              showToast(e.message || 'SRT မထုတ်နိုင်ပါ', true);
+              mmSetProg('');
+            } finally { btn.disabled = false; btn.textContent = 'SRT ထုတ်'; }
+          });
+        });
+
+        list.querySelectorAll('[data-mm-gem]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = +btn.getAttribute('data-mm-gem');
+            const ch = mmState.chunks[idx];
+            const src = (ch.srcSrt || '').trim();
+            if (!src) { showToast(`Part ${ch.part} SRT အရင်ထုတ်ပေးပါ`, true); return; }
+            const prompt = `Translate this SRT accurately into natural spoken Burmese movie recap/dubbing style. Keep EVERY exact timecode and cue count unchanged. Do NOT merge lines. Never use Burmese full stop "။". Output ONLY the SRT text:\n\n${src}`;
+            try { await navigator.clipboard.writeText(prompt); } catch (e) {}
+            window.open('https://gemini.google.com/app', '_blank', 'noopener,noreferrer');
+            mmSetProg(`Part ${ch.part}: Copy ပြီး Gemini ဖွင့်ပြီးပါပြီ — Paste ထည့်ပါ`);
+          });
+        });
+
+        list.querySelectorAll('[data-mm-tts]').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const idx = +btn.getAttribute('data-mm-tts');
+            const ch = mmState.chunks[idx];
+            const srtText = (ch.mySrt || '').replace(/။/g, '').trim();
+            if (!srtText) { showToast(`Part ${ch.part} ဘာသာပြန် SRT အရင် Paste ထည့်ပါ`, true); return; }
+            btn.disabled = true; btn.textContent = 'အသံ...';
+            try {
+              mmSetProg(`Part ${ch.part}: Edge TTS အသံထုတ်နေပါသည်...`);
+              const fd = new FormData();
+              fd.append('srt_text', srtText);
+              fd.append('voice_id', state.selectedVoice || 'thiha');
+              fd.append('speed', String(state.ttsSpeed || 1.0));
+              const res = await fetch(`${OMNI_API_BASE}/api/tts-sync`, { method: 'POST', body: fd });
+              if (!res.ok) throw new Error('Edge TTS အသံမထုတ်နိုင်ပါ');
+              const data = await res.json();
+              const audioUrl = data.audio_url || data.mp3_url || '';
+              if (!audioUrl) throw new Error('Audio URL မရပါ');
+              const fullUrl = audioUrl.startsWith('http') ? audioUrl : `${OMNI_API_BASE}${audioUrl}`;
+              ch.voiceBlob = await (await fetch(fullUrl)).blob();
+              mmSetProg(`Part ${ch.part}: Voice MP3 ပြီးပါပြီ ✓`);
+              mmRenderChunks();
+            } catch (e) {
+              showToast(e.message || 'Voice error', true);
+              mmSetProg('');
+            } finally { btn.disabled = false; btn.textContent = 'Voice ထုတ်'; }
+          });
+        });
+      }
+
+      const _mmSplitBtn = document.getElementById('mmSplitBtn');
+      if (_mmSplitBtn) {
+        _mmSplitBtn.addEventListener('click', async () => {
+          if (!state.uploadedFile) {
+            showToast('အရင်ဆုံး MP4 ဗီဒီယို ရွေးချယ်ပေးပါ', true);
+            return;
+          }
+          _mmSplitBtn.disabled = true;
+          _mmSplitBtn.textContent = 'ခွဲထုတ်နေပါသည်...';
+          mmSetStatus('Splitting...');
+          mmSetProg('Master MP4 တင်ပြီး ၅ မိနစ်စီ MP3 ခွဲထုတ်နေပါသည်...');
+          try {
+            const fd = new FormData();
+            fd.append('video', state.uploadedFile);
+            fd.append('chunk_sec', '300');
+            const res = await fetch(`${OMNI_API_BASE}/api/audio-chunks`, { method: 'POST', body: fd });
+            if (!res.ok) {
+              const err = await res.json().catch(() => ({}));
+              throw new Error(err.detail || 'Audio chunk မခွဲနိုင်ပါ');
+            }
+            const data = await res.json();
+            mmState.jobId = data.job_id || '';
+            mmState.durationSec = data.duration_sec || 0;
+            mmState.chunks = (data.chunks || []).map(c => Object.assign({}, c, { srcSrt: '', mySrt: '', voiceBlob: null }));
+            mmSetStatus(`${mmState.chunks.length} Parts ✓`, true);
+            mmSetProg(`Master MP4 သိမ်းပြီး · ${mmState.chunks.length} Parts (5m) ခွဲထုတ်ပြီးပါပြီ`);
+            mmRenderChunks();
+          } catch (e) {
+            showToast(e.message || 'Server error', true);
+            mmSetStatus('Error');
+            mmSetProg('');
+          } finally {
+            _mmSplitBtn.disabled = false;
+            _mmSplitBtn.textContent = '① 5-Min MP3 ခွဲထုတ်မည် (Master MP4 သိမ်းထား)';
+          }
+        });
+      }
+
+      const _mmMuxBtn = document.getElementById('mmMuxBtn');
+      if (_mmMuxBtn) {
+        _mmMuxBtn.addEventListener('click', async () => {
+          const voiced = mmState.chunks.filter(c => c.voiceBlob);
+          if (!voiced.length) { showToast('အနည်းဆုံး Part 1 ခု Voice ထုတ်ပြီးမှ ပေါင်းပေးပါ', true); return; }
+          _mmMuxBtn.disabled = true;
+          _mmMuxBtn.textContent = 'ပေါင်းနေပါသည်...';
+          mmSetStatus('Muxing...');
+          try {
+            mmSetProg('MP3 Voice အပိုင်းအားလုံး ပေါင်းနေပါသည်...');
+            const cfd = new FormData();
+            voiced.forEach((c, i) => cfd.append('files', c.voiceBlob, `part_${String(i).padStart(3,'0')}.mp3`));
+            const cRes = await fetch(`${OMNI_API_BASE}/api/concat-audio`, { method: 'POST', body: cfd });
+            if (!cRes.ok) throw new Error('MP3 ပေါင်းမရပါ');
+            const cData = await cRes.json();
+            const fullVoiceBlob = await (await fetch(`${OMNI_API_BASE}${cData.mp3_url}`)).blob();
+
+            mmSetProg('Master MP4 ပေါ် Voice + SRT ထည့်ပေါင်းနေပါသည်...');
+            const mfd = new FormData();
+            mfd.append('master_job_id', mmState.jobId);
+            mfd.append('voice_mp3', fullVoiceBlob, 'full_voice.mp3');
+            const combSrt = mmBuildCombinedSrt();
+            if (combSrt) mfd.append('srt', new Blob([combSrt], { type: 'text/plain;charset=utf-8' }), 'omni_combined.srt');
+
+            const mRes = await fetch(`${OMNI_API_BASE}/api/mux-final`, { method: 'POST', body: mfd });
+            if (!mRes.ok) throw new Error('Final MP4 ပေါင်းမရပါ');
+            const mData = await mRes.json();
+            const dlWrap = document.getElementById('mmDownloadWrap');
+            const dlMp4 = document.getElementById('mmDownloadMp4');
+            if (dlMp4) dlMp4.href = `${OMNI_API_BASE}${mData.video_url}`;
+            if (dlWrap) dlWrap.classList.remove('hidden');
+            mmSetStatus('Done ✓', true);
+            mmSetProg('Master MP4 + Full Voice + SRT အောင်မြင်စွာ ပေါင်းပြီးပါပြီ ✓');
+          } catch (e) {
+            showToast(e.message || 'Mux error', true);
+            mmSetStatus('Error');
+          } finally {
+            _mmMuxBtn.disabled = false;
+            _mmMuxBtn.textContent = '② Voice အားလုံးပေါင်း & Master MP4 ပေါ်ထည့်မည်';
+          }
+        });
+      }
+
+      const _mmDlSrt = document.getElementById('mmDownloadSrt');
+      if (_mmDlSrt) {
+        _mmDlSrt.addEventListener('click', () => {
+          const s = mmBuildCombinedSrt();
+          if (!s) { showToast('SRT မရှိသေးပါ', true); return; }
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([s], { type: 'text/plain;charset=utf-8' }));
+          a.download = 'omni_combined.srt';
+          a.click();
+        });
+      }
+      window.mmState = mmState;
 
     })();
         // Silent background wake-up ping so Render starts waking immediately on app open (OMNI_WAKE_PING_INSTALLED)
