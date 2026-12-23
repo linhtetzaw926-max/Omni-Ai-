@@ -342,13 +342,13 @@
           </svg>
         </div>
         <div class="flex-1 min-w-0 pr-1">
-          <div class="text-[15.5px] font-bold text-white leading-snug whitespace-nowrap" style="letter-spacing:0;">Movie recap ဖန်တီးမည်</div>
-          <div class="text-[11.5px] font-semibold text-amber-200 mt-0.5 whitespace-nowrap">Movie recap 10 နာရီထုတ်နိုင်သည်</div>
+          <div class="text-[15.5px] font-bold text-white leading-snug whitespace-nowrap" style="letter-spacing:0;">Recap to Recap</div>
+          <div class="text-[11.5px] font-semibold text-amber-200 mt-0.5 whitespace-nowrap">Recap to Recap 10 နာရီထုတ်နိုင်သည်</div>
         </div>
         <div class="w-8 h-8 rounded-full bg-white/10 border border-white/15 flex items-center justify-center text-amber-200 shrink-0 text-sm">→</div>
       </button>
 
-      <!-- DUBBING 10H CARD (Placed right next to Movie recap 10 နာရီ) -->
+      <!-- DUBBING 10H CARD (Placed right next to Recap to Recap 10 နာရီ) -->
       <button type="button" data-tool="dubbing"
         class="glass glass-interactive rounded-[22px] px-3.5 py-3 flex items-center gap-3 text-left w-full border border-sky-300/30">
         <div class="w-11 h-11 rounded-2xl bg-sky-500/20 border border-sky-300/35 flex items-center justify-center shrink-0">
@@ -378,7 +378,7 @@
             <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-400/15 text-amber-200">AI</span>
           </div>
           <div class="mt-3">
-            <div class="text-[15.5px] font-bold text-white">Movie recap</div>
+            <div class="text-[15.5px] font-bold text-white">Recap to Recap</div>
             <div id="limitRecap" class="text-[12px] font-semibold text-amber-200/90 mt-0.5">မိနစ် 30</div>
             <div class="quota-track mt-2.5"><div id="barRecap" class="quota-fill bg-gradient-to-r from-amber-400 to-yellow-200" style="width: 65%;"></div></div>
           </div>
@@ -396,7 +396,7 @@
           </div>
           <div class="mt-3">
             <div class="text-[15.5px] font-bold text-white">Thumbnail</div>
-            <div class="text-[12px] font-semibold text-pink-200/90 mt-0.5">ပုံ + စာ 4 ဒီဇိုင်းထုတ်ရန်</div>
+            <div class="text-[12px] font-semibold text-pink-200/90 mt-0.5">FREE · ပုံ + စာ ဒီဇိုင်းထုတ်ရန်</div>
             <div class="quota-track mt-2.5"><div class="quota-fill bg-gradient-to-r from-pink-400 to-amber-200" style="width: 100%;"></div></div>
           </div>
         </button>
@@ -459,7 +459,7 @@
           <span>←</span><span>ပင်မ</span>
         </button>
         <div class="text-right">
-          <div id="s2ModeTitle" class="text-[13.5px] font-bold text-gold-grad">Movie recap (မိနစ် 30)</div>
+          <div id="s2ModeTitle" class="text-[13.5px] font-bold text-gold-grad">Recap to Recap (မိနစ် 30)</div>
           <div class="text-[10px] text-amber-200/75">Screen 2 • Setup</div>
         </div>
       </div>
@@ -754,7 +754,7 @@
       <button type="button" id="closeMenuBtn" class="w-9 h-9 rounded-xl bg-white/10 border border-white/15 flex items-center justify-center text-white text-sm font-bold">✕</button>
     </div>
 
-    <div class="rounded-2xl p-3 glass flex flex-col gap-2">
+    <div id="menuGmailBox" class="rounded-2xl p-3 glass border border-rose-400/60 bg-rose-500/10 flex flex-col gap-2 transition-colors">
       <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Gmail</span><span id="menuGmailDisplay" class="font-medium text-white truncate max-w-[180px]">မထည့်ရသေးပါ</span></div>
       <div id="menuGmailBindWrap" class="flex flex-col gap-1.5 pt-0.5">
         <div class="flex gap-1.5">
@@ -767,23 +767,41 @@
       <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Account ID</span><span id="menuAccountIdDisplay" class="font-bold text-amber-200 tracking-widest px-2.5 py-0.5 rounded-lg bg-amber-400/10 border border-amber-300/25 select-none" style="user-select:none;-webkit-user-select:none;" oncopy="return false;" oncut="return false;" oncontextmenu="return false;">*****</span></div>
     </div>
 
-    <!-- Premium Subscription Cards (Click to open KBZPay / TrueMoney Checkout) -->
+    <!-- Per-Tool Rental Pricing Cards (Click to open KBZPay / TrueMoney Checkout) -->
     <div class="rounded-2xl p-3 glass border border-amber-300/25 flex flex-col gap-2">
-      <div class="text-[11.5px] font-bold text-amber-200">Premium ငှားရမ်းခ (30 Days)</div>
-      <button type="button" data-buy-plan="premium_lite" class="rounded-xl p-2.5 text-left bg-white/[0.05] hover:bg-amber-400/15 border border-white/15 hover:border-amber-300/40 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[12.5px] font-bold text-white">Premium Lite</span>
-          <span class="text-[11px] font-bold text-amber-200">100,000 / THB 700</span>
+      <div class="text-[11.5px] font-bold text-amber-200">ငှားရမ်းခ (30 Days)</div>
+      <button type="button" data-buy-plan="tool_recap" class="rounded-xl p-2.5 text-left bg-gradient-to-r from-amber-400/15 to-amber-600/10 hover:from-amber-400/25 border border-amber-300/35 transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-bold text-amber-200">Recap to Recap (10 နာရီ)</span>
+          <span class="text-[10.5px] font-bold text-amber-100 whitespace-nowrap">50,000 / THB 400</span>
         </div>
-        <div class="text-[10px] text-slate-300/80 mt-0.5">Recap မိနစ်30 · Dubbing · Subtitles · TTS (30 Day)</div>
+        <div class="text-[9.5px] text-amber-100/75 mt-0.5">10 နာရီ &amp; မိနစ် 30 · 30 Day</div>
       </button>
-      <button type="button" data-buy-plan="premium_pro" class="rounded-xl p-2.5 text-left bg-gradient-to-r from-amber-400/15 to-amber-600/10 hover:from-amber-400/25 border border-amber-300/40 transition">
-        <div class="flex items-center justify-between">
-          <span class="text-[12.5px] font-bold text-amber-200">Premium Pro ★</span>
-          <span class="text-[11px] font-bold text-amber-100">MMK 150,000 / THB 1,000</span>
+      <button type="button" data-buy-plan="tool_dubbing" class="rounded-xl p-2.5 text-left bg-white/[0.05] hover:bg-sky-400/15 border border-sky-300/25 transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-bold text-sky-200">Dubbing (10 နာရီ)</span>
+          <span class="text-[10.5px] font-bold text-white whitespace-nowrap">50,000 / THB 400</span>
         </div>
-        <div class="text-[10px] text-amber-100/80 mt-0.5">Recap 10နာရီ · Recap မိနစ်30 · Dubbing · Subtitles · TTS (30 Day)</div>
+        <div class="text-[9.5px] text-slate-300/80 mt-0.5">အသံ ၁၀ မျိုး · 30 Day</div>
       </button>
+      <button type="button" data-buy-plan="tool_subtitles" class="rounded-xl p-2.5 text-left bg-white/[0.05] hover:bg-emerald-400/15 border border-emerald-300/25 transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-bold text-emerald-200">Subtitles</span>
+          <span class="text-[10.5px] font-bold text-white whitespace-nowrap">29,000 / THB 289</span>
+        </div>
+        <div class="text-[9.5px] text-slate-300/80 mt-0.5">SRT &amp; Video Overlay · 30 Day</div>
+      </button>
+      <button type="button" data-buy-plan="tool_tts" class="rounded-xl p-2.5 text-left bg-white/[0.05] hover:bg-violet-400/15 border border-violet-300/25 transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[12px] font-bold text-violet-200">Text to Speech</span>
+          <span class="text-[10.5px] font-bold text-white whitespace-nowrap">25,000 / THB 220</span>
+        </div>
+        <div class="text-[9.5px] text-slate-300/80 mt-0.5">MP3 &amp; SRT ထုတ်ရန် · 30 Day</div>
+      </button>
+      <div class="rounded-xl p-2.5 bg-emerald-500/10 border border-emerald-400/35 flex items-center justify-between gap-2">
+        <span class="text-[12px] font-bold text-emerald-200">Thumbnail Studio</span>
+        <span class="text-[10.5px] font-extrabold text-emerald-300 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/40">FREE</span>
+      </div>
     </div>
 
     <!-- AssemblyAI API Key -->
@@ -867,15 +885,27 @@
 
       const PLANS = [
         {
-          id: 'premium_lite', group: 'lite', label: 'Premium Lite (30 Days)', name: 'Premium Lite',
-          duration: '30 Days', days: 30, mmk: '100,000 Ks', thb: 'THB 700',
-          recap: 'မိနစ် 30 (30 Day)', recap10h: 'မပါဝင်', dub: '30 Day', sub: '30 Day', tts: '30 Day',
+          id: 'tool_recap', group: 'recap', label: 'Recap to Recap (30 Days)', name: 'Recap to Recap (10 နာရီ)',
+          duration: '30 Days', days: 30, mmk: '50,000 Ks', thb: 'THB 400',
+          recap: 'မိနစ် 30 (30 Day)', recap10h: '10 နာရီ (30 Day)', dub: '30 Day', sub: '30 Day', tts: '30 Day',
           pct: [100, 100, 100, 100]
         },
         {
-          id: 'premium_pro', group: 'pro', label: 'Premium Pro (30 Days)', name: 'Premium Pro',
-          duration: '30 Days', days: 30, mmk: 'MMK 150,000', thb: 'THB 1,000',
-          recap: 'မိနစ် 30 (30 Day)', recap10h: '10 နာရီ (30 Day)', dub: '30 Day', sub: '30 Day', tts: '30 Day',
+          id: 'tool_dubbing', group: 'dubbing', label: 'Dubbing 10 နာရီ (30 Days)', name: 'Dubbing (10 နာရီ)',
+          duration: '30 Days', days: 30, mmk: '50,000 Ks', thb: 'THB 400',
+          recap: 'မိနစ် 30 (30 Day)', recap10h: '10 နာရီ', dub: '30 Day', sub: '30 Day', tts: '30 Day',
+          pct: [100, 100, 100, 100]
+        },
+        {
+          id: 'tool_subtitles', group: 'subtitles', label: 'Subtitles (30 Days)', name: 'Subtitles',
+          duration: '30 Days', days: 30, mmk: '29,000 Ks', thb: 'THB 289',
+          recap: 'မိနစ် 30', recap10h: '10 နာရီ', dub: '30 Day', sub: '30 Day', tts: '30 Day',
+          pct: [100, 100, 100, 100]
+        },
+        {
+          id: 'tool_tts', group: 'tts', label: 'Text to Speech (30 Days)', name: 'Text to Speech',
+          duration: '30 Days', days: 30, mmk: '25,000 Ks', thb: 'THB 220',
+          recap: 'မိနစ် 30', recap10h: '10 နာရီ', dub: '30 Day', sub: '30 Day', tts: '30 Day',
           pct: [100, 100, 100, 100]
         }
       ];
@@ -902,7 +932,7 @@
         gmail: '',
         assemblyKey: '', assemblyConfirmed: false,
         geminiKey: '', geminiConfirmed: false,
-        modeTitle: 'Movie recap (မိနစ် 30)',
+        modeTitle: 'Recap to Recap (မိနစ် 30)',
         videoLoaded: false,
         videoUrl: '',
         screenPreset: 'original',
@@ -1457,24 +1487,35 @@
         showScreen('screen2View');
       };
       document.getElementById('brandHomeBtn').addEventListener('click', () => showScreen('screen1View'));
-      document.getElementById('openHeroRecapBtn').addEventListener('click', () => { if (!checkToolAccess('recap_10h')) return; openBatch10hStudio('recap'); });
+      document.getElementById('openHeroRecapBtn').addEventListener('click', () => {
+        if (!checkToolAccess('recap')) return;
+        openBatch10hStudio('recap');
+      });
 
-      // Tool cards on Screen 1
+      // Tool cards on Screen 1 (all paid tools strictly enforced; Thumbnail is FREE)
       document.querySelectorAll('[data-tool]').forEach(btn => {
         btn.addEventListener('click', () => {
           const t = btn.getAttribute('data-tool');
-          if (t === 'recap') { state.modeTitle = 'Movie recap (မိနစ် 30)'; document.getElementById('s2ModeTitle').textContent = state.modeTitle; enterStudioMode(targetMode === 'dubbing' ? 'dubbing' : 'recap'); return; }
-
+          if (t === 'recap') {
+            if (!checkToolAccess('recap')) return;
+            state.modeTitle = 'Recap to Recap (မိနစ် 30)';
+            document.getElementById('s2ModeTitle').textContent = state.modeTitle;
+            enterStudioMode('recap');
+            return;
+          }
           if (t === 'subtitles') {
+            if (!checkToolAccess('subtitles')) return;
             state.modeTitle = 'Subtitles (SRT & Video)';
             document.getElementById('s2ModeTitle').textContent = state.modeTitle;
             enterStudioMode('subtitles');
             return;
           } else if (t === 'dubbing') {
+            if (!checkToolAccess('dubbing')) return;
             openBatch10hStudio('dubbing');
           } else if (t === 'thumbnail') {
-            openThumbnailStudio();
+            openThumbnailStudio(); // FREE
           } else if (t === 'tts') {
+            if (!checkToolAccess('tts')) return;
             openTtsStudioModal();
           }
         });
@@ -1495,7 +1536,7 @@
             </div>
           `;
           document.getElementById('dwPick').addEventListener('click', () => {
-            closeModal(); openSetup('Movie recap (မိနစ် 30)');
+            closeModal(); openSetup('Recap to Recap (မိနစ် 30)');
             document.getElementById('s2LinkRow').classList.remove('hidden'); document.getElementById('s2LinkRow').classList.add('flex');
             document.getElementById('s2LinkInput').value = 'https://www.bilibili.com/video/example';
             revealStep2Size();
@@ -3360,7 +3401,7 @@
           const totalCount = batch.parts.length || 1;
           const pct = Math.round((doneCount / totalCount) * 100);
 
-          openModal('Movie recap · 10 နာရီ (Smart 5-Min Batch)', `
+          openModal('Recap to Recap · 10 နာရီ (Smart 5-Min Batch)', `
             <div class="flex flex-col gap-3 max-h-[72vh] overflow-y-auto pr-0.5">
               <div class="rounded-xl p-2.5 bg-gradient-to-r from-amber-400/15 to-sky-500/10 border border-amber-300/30 text-[11px] text-amber-100 leading-relaxed">
                 ၁ နာရီမှ ၁၀ နာရီ ကြာတဲ့ video တွေကို <strong>~5 မိနစ်စီ</strong> ခွဲပြီး <strong>Dubbing / Recap Flow အတိုင်း</strong> စကားတစ်ဝက်မပြတ်စေဘဲ အပိုင်းလိုက် ထုတ်ပေးပါမယ် (12 Clear Edge TTS Voices)။
@@ -3495,32 +3536,62 @@
         } catch (e) {}
       })();
     
-      // === Omni AI v8.0.2 · Live Admin-Controlled Subscription Sync (Top-Level) ===
+      // === Omni AI v9.0.0 · Live Per-Tool Admin Sync & Gmail Color Indicator ===
       const OMNI_API_BASE = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname))
         ? location.origin
         : 'https://omni-ai-qzkt.onrender.com';
+      state.serverTools = state.serverTools || {};
       state.serverPlan = state.serverPlan || '';
       state.serverDaysLeft = Number(state.serverDaysLeft || 0);
 
-      function applyServerPlanToUI() {
-        const plEl = document.getElementById('menuPlanDisplay');
-        const gmStatus = document.getElementById('menuGmailStatus');
-        if (gmStatus) gmStatus.textContent = state.gmail || 'မထည့်ရသေးပါ';
-        if (plEl && state.serverPlan) {
-          if (state.serverPlan === 'pro') {
-            plEl.textContent = `Premium Pro (${state.serverDaysLeft} Days)`;
-            plEl.className = 'font-semibold text-amber-300';
-          } else if (state.serverPlan === 'lite') {
-            plEl.textContent = `Premium Lite (${state.serverDaysLeft} Days)`;
-            plEl.className = 'font-semibold text-emerald-300';
+      function applyGmailBoxColor() {
+        const box = document.getElementById('menuGmailBox');
+        const gmEl = document.getElementById('menuGmailDisplay');
+        const bindBtn = document.getElementById('menuGmailBindBtn');
+        const connected = !!(state.gmail && state.gmail.includes('@'));
+        if (box) {
+          box.classList.remove('border-rose-400/60', 'bg-rose-500/10', 'border-emerald-400/60', 'bg-emerald-500/10');
+          if (connected) {
+            box.classList.add('border-emerald-400/60', 'bg-emerald-500/10');
           } else {
-            plEl.textContent = 'Free (Plan ဝယ်ယူရန်)';
-            plEl.className = 'font-semibold text-rose-300';
+            box.classList.add('border-rose-400/60', 'bg-rose-500/10');
           }
+        }
+        if (gmEl) {
+          gmEl.textContent = connected ? state.gmail : 'မထည့်ရသေးပါ';
+          gmEl.className = connected
+            ? 'font-semibold text-emerald-300 truncate max-w-[180px]'
+            : 'font-semibold text-rose-300 truncate max-w-[180px]';
+        }
+        if (bindBtn) {
+          bindBtn.textContent = connected ? 'ချိတ်ပြီး ✓' : 'ချိတ်မည်';
+        }
+      }
+
+      function applyServerPlanToUI() {
+        applyGmailBoxColor();
+        const plEl = document.getElementById('menuPlanDisplay');
+        if (!plEl) return;
+        const t = state.serverTools || {};
+        const labels = [];
+        if (t.recap?.active) labels.push(`Recap ${t.recap.days_left}d`);
+        if (t.dubbing?.active) labels.push(`Dub ${t.dubbing.days_left}d`);
+        if (t.subtitles?.active) labels.push(`Sub ${t.subtitles.days_left}d`);
+        if (t.tts?.active) labels.push(`TTS ${t.tts.days_left}d`);
+        if (labels.length > 0) {
+          plEl.textContent = labels.join(' · ');
+          plEl.className = 'font-semibold text-emerald-300 text-[10.5px] text-right';
+        } else if (state.serverPlan === 'free' || (state.gmail && state.gmail.includes('@'))) {
+          plEl.textContent = 'Free (Thumbnail Only)';
+          plEl.className = 'font-semibold text-rose-300 text-[11px]';
+        } else {
+          plEl.textContent = 'Thumbnail Free';
+          plEl.className = 'font-semibold text-amber-200 text-[11px]';
         }
       }
 
       async function refreshServerSubscription(bindIfNeeded = false) {
+        applyGmailBoxColor();
         if (!state.gmail || !state.gmail.includes('@')) return;
         try {
           const url = bindIfNeeded
@@ -3533,11 +3604,9 @@
           const data = await res.json();
           if (data && data.user) {
             if (data.user.account_id) state.accountId = data.user.account_id;
-            const eff = String(data.user.effective_plan || 'free').toLowerCase();
-            state.serverPlan = eff;
+            state.serverPlan = String(data.user.effective_plan || 'free').toLowerCase();
             state.serverDaysLeft = Number(data.user.days_left || 0);
-            if (eff === 'pro') state.planId = 'premium_pro';
-            else if (eff === 'lite') state.planId = 'premium_lite';
+            state.serverTools = data.user.effective_tools || {};
             saveCreds();
             if (typeof syncAccountIdUI === 'function') syncAccountIdUI();
             if (typeof renderHome === 'function') renderHome();
@@ -3546,17 +3615,27 @@
         } catch (e) {}
       }
 
+      const TOOL_CHECKOUT_MAP = {
+        recap: { planId: 'tool_recap', name: 'Recap to Recap (10 နာရီ)', price: '50,000 Ks / THB 400' },
+        dubbing: { planId: 'tool_dubbing', name: 'Dubbing (10 နာရီ)', price: '50,000 Ks / THB 400' },
+        subtitles: { planId: 'tool_subtitles', name: 'Subtitles', price: '29,000 Ks / THB 289' },
+        tts: { planId: 'tool_tts', name: 'Text to Speech', price: '25,000 Ks / THB 220' },
+      };
+
       function checkToolAccess(toolName) {
-        const eff = state.serverPlan || (state.planId === 'premium_pro' ? 'pro' : state.planId === 'premium_lite' ? 'lite' : 'free');
-        if (toolName === 'recap_10h') {
-          if (eff !== 'pro') {
-            showToast('Movie recap 10 နာရီ အတွက် Premium Pro (150,000 Ks) လိုအပ်ပါသည်', true);
-            if (typeof openPaymentCheckout === 'function') openPaymentCheckout('premium_pro');
-            return false;
-          }
-        } else if (eff === 'free') {
-          showToast('ဤခလုပ်ကို သုံးရန် Premium Lite သို့ Pro ဝယ်ယူပေးပါ', true);
-          if (typeof openPaymentCheckout === 'function') openPaymentCheckout('premium_lite');
+        if (toolName === 'thumbnail') return true; // Always FREE
+        const key = toolName === 'recap_10h' ? 'recap' : toolName;
+        const meta = TOOL_CHECKOUT_MAP[key];
+        if (!meta) return true;
+        if (!state.gmail || !state.gmail.includes('@')) {
+          showToast('Gmail အရင်ချိတ်ပြီး ဝယ်ယူပေးပါ', true);
+          if (typeof openPaymentCheckout === 'function') openPaymentCheckout(meta.planId);
+          return false;
+        }
+        const info = state.serverTools && state.serverTools[key];
+        if (!info || !info.active) {
+          showToast(`${meta.name} အတွက် ${meta.price} (30 Days) လိုအပ်ပါသည်`, true);
+          if (typeof openPaymentCheckout === 'function') openPaymentCheckout(meta.planId);
           return false;
         }
         return true;
@@ -3564,21 +3643,23 @@
 
       window.refreshServerSubscription = refreshServerSubscription;
       window.checkToolAccess = checkToolAccess;
+      window.applyGmailBoxColor = applyGmailBoxColor;
 
-      // Also refresh whenever user opens the Menu drawer
-      const _origMenuBtn = document.getElementById('openMenuBtn');
-      if (_origMenuBtn) {
-        _origMenuBtn.addEventListener('click', () => {
+      const _menuBtnV9 = document.getElementById('openMenuBtn');
+      if (_menuBtnV9) {
+        _menuBtnV9.addEventListener('click', () => {
+          applyGmailBoxColor();
           if (state.gmail && state.gmail.includes('@')) refreshServerSubscription(true);
         });
       }
 
-      // Sync on load silently & keep fresh when tab regains focus
+      applyGmailBoxColor();
+      applyServerPlanToUI();
       setTimeout(() => refreshServerSubscription(true), 600);
       window.addEventListener('focus', () => {
         if (state.gmail && state.gmail.includes('@')) refreshServerSubscription(false);
       });
-
-    </script>
+    
+</script>
 </body>
 </html>

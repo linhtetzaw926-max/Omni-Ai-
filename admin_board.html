@@ -2,256 +2,299 @@
 <html lang="my">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Omni AI · Admin Control Board</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap');
     body {
-      margin: 0;
+      font-family: 'Noto Sans Myanmar', system-ui, sans-serif;
+      background: radial-gradient(circle at top right, rgba(245, 196, 81, 0.14), transparent 40%),
+                  radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.08), transparent 45%),
+                  #090a0d;
+      color: #f4f1ea;
       min-height: 100vh;
-      background: radial-gradient(circle at 15% 10%, rgba(251,191,36,0.14), transparent 42%),
-                  radial-gradient(circle at 85% 90%, rgba(56,189,248,0.12), transparent 40%),
-                  #09090d;
-      color: #f8fafc;
-      font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
     }
     .glass {
-      background: rgba(255,255,255,0.05);
-      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       backdrop-filter: blur(18px);
-      -webkit-backdrop-filter: blur(18px);
     }
     .btn-gold {
-      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 65%, #d97706 100%);
-      color: #111827;
+      background: linear-gradient(135deg, #f8d477 0%, #e5a93c 100%);
+      color: #161209;
       font-weight: 800;
     }
+    .btn-gold:hover { filter: brightness(1.06); }
     .inp {
-      background: rgba(0,0,0,0.45);
-      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(0, 0, 0, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       color: #fff;
       outline: none;
     }
-    .inp:focus { border-color: rgba(251,191,36,0.75); }
+    .inp:focus { border-color: rgba(245, 196, 81, 0.65); }
   </style>
 </head>
-<body class="p-4 flex flex-col items-center">
-  <!-- LOGIN GATE -->
-  <div id="loginView" class="w-full max-w-sm mt-16 glass rounded-3xl p-6 flex flex-col gap-4">
+<body class="p-4 sm:p-6">
+  <div id="loginBox" class="max-w-sm mx-auto mt-16 glass rounded-3xl p-6 flex flex-col gap-4 shadow-2xl">
     <div class="flex items-center gap-3">
-      <div class="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-xl">👑</div>
+      <div class="w-11 h-11 rounded-2xl btn-gold flex items-center justify-center text-lg shadow">👑</div>
       <div>
         <h1 class="text-lg font-extrabold text-white leading-tight">Omni AI Admin</h1>
-        <p class="text-[11px] text-amber-200/80">Control Board · Lite &amp; Pro Access</p>
+        <p class="text-xs text-amber-200/80">Per-Tool Subscription Control Board</p>
       </div>
     </div>
     <input id="adminPassInp" type="password" placeholder="Admin Passcode..." class="inp rounded-xl px-3.5 py-2.5 text-sm" />
+    <div id="loginErr" class="hidden text-xs text-rose-300 bg-rose-500/15 border border-rose-400/30 rounded-xl px-3 py-2"></div>
     <button id="loginBtn" type="button" class="btn-gold rounded-xl py-2.5 text-sm">ဝင်မည် (Login)</button>
-    <div id="loginErr" class="hidden text-xs text-rose-300 font-semibold text-center"></div>
   </div>
 
-  <!-- DASHBOARD -->
-  <div id="dashView" class="hidden w-full max-w-2xl flex-col gap-4 pb-10">
-    <div class="flex items-center justify-between gap-2 pt-1">
-      <div class="flex items-center gap-2.5">
-        <div class="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-lg">👑</div>
+  <div id="dashBox" class="hidden max-w-4xl mx-auto flex flex-col gap-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl btn-gold flex items-center justify-center text-base">👑</div>
         <div>
           <h1 class="text-base font-extrabold text-white leading-tight">Omni AI · Admin Board</h1>
-          <div class="text-[11px] text-emerald-300/90">Live Subscription Control</div>
+          <p class="text-[11px] text-emerald-300/90">Live Per-Tool Control · Thumbnail Free</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5">
+      <div class="flex items-center gap-2">
         <button id="exportBtn" type="button" class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold glass text-amber-200">⬇ Backup</button>
         <label class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold glass text-sky-200 cursor-pointer">
-          ⬆ Restore<input id="importInp" type="file" accept="application/json" class="hidden" />
+          ⬆ Restore
+          <input id="importInp" type="file" accept="application/json" class="hidden" />
         </label>
         <button id="logoutBtn" type="button" class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ထွက်</button>
       </div>
     </div>
 
-    <!-- STATS -->
-    <div class="grid grid-cols-3 gap-2.5">
+    <!-- Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
       <div class="glass rounded-2xl p-3 text-center">
-        <div class="text-[10.5px] text-slate-300">Total Users</div>
+        <div class="text-[10.5px] text-slate-300/80">Total Users</div>
         <div id="stTotal" class="text-xl font-extrabold text-white mt-0.5">0</div>
       </div>
-      <div class="glass rounded-2xl p-3 text-center border-amber-300/30">
-        <div class="text-[10.5px] text-amber-200">Premium Pro</div>
-        <div id="stPro" class="text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+      <div class="glass rounded-2xl p-3 text-center border border-amber-300/30">
+        <div class="text-[10.5px] text-amber-200/90">Recap to Recap</div>
+        <div id="stRecap" class="text-xl font-extrabold text-amber-300 mt-0.5">0</div>
       </div>
-      <div class="glass rounded-2xl p-3 text-center border-emerald-300/30">
-        <div class="text-[10.5px] text-emerald-200">Premium Lite</div>
-        <div id="stLite" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</div>
+      <div class="glass rounded-2xl p-3 text-center border border-sky-300/25">
+        <div class="text-[10.5px] text-sky-200/90">Dubbing 10h</div>
+        <div id="stDub" class="text-xl font-extrabold text-sky-300 mt-0.5">0</div>
+      </div>
+      <div class="glass rounded-2xl p-3 text-center border border-emerald-300/25">
+        <div class="text-[10.5px] text-emerald-200/90">Subtitles</div>
+        <div id="stSub" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</div>
+      </div>
+      <div class="glass rounded-2xl p-3 text-center border border-violet-300/25">
+        <div class="text-[10.5px] text-violet-200/90">Text to Speech</div>
+        <div id="stTts" class="text-xl font-extrabold text-violet-300 mt-0.5">0</div>
       </div>
     </div>
 
-    <!-- ACTIVATE BY GMAIL -->
-    <div class="glass rounded-2xl p-4 flex flex-col gap-2.5 border-amber-300/25">
-      <div class="text-xs font-bold text-amber-200">Gmail ဖြင့် Prime / Pro တိုက်ရိုက်ထည့်ပေးရန်</div>
+    <!-- Add / Activate Tool by Gmail -->
+    <div class="glass rounded-2xl p-4 flex flex-col gap-2.5 border border-amber-300/25">
+      <div class="text-xs font-bold text-amber-200">Gmail ဖြင့် ခလုတ်တစ်ခုချင်း (သို့) အကုန် ထည့်ပေးရန်</div>
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <input id="actEmail" type="email" placeholder="customer@gmail.com" class="inp sm:col-span-2 rounded-xl px-3 py-2 text-xs" />
         <input id="actDays" type="number" min="1" max="3650" value="30" class="inp rounded-xl px-3 py-2 text-xs" placeholder="Days (30)" />
       </div>
-      <div class="grid grid-cols-3 gap-2">
-        <button id="btnActLite" type="button" class="rounded-xl py-2 text-xs font-bold bg-emerald-500/20 border border-emerald-300/40 text-emerald-100">Lite (1သိန်း)</button>
-        <button id="btnActPro" type="button" class="btn-gold rounded-xl py-2 text-xs">Pro (1သိန်းခွဲ)</button>
-        <button id="btnActFree" type="button" class="rounded-xl py-2 text-xs font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ပိတ်မည်</button>
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <button data-act-tool="recap" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-100">Recap (50,000 / ฿400)</button>
+        <button data-act-tool="dubbing" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-sky-500/20 border border-sky-300/40 text-sky-100">Dubbing (50,000 / ฿400)</button>
+        <button data-act-tool="subtitles" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-emerald-500/20 border border-emerald-300/40 text-emerald-100">Subtitles (29,000 / ฿289)</button>
+        <button data-act-tool="tts" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-violet-500/20 border border-violet-300/40 text-violet-100">TTS (25,000 / ฿220)</button>
+        <button data-act-tool="all" type="button" class="btn-gold rounded-xl py-2 px-2 text-[11px]">All 4 ဖွင့်မည်</button>
+        <button data-act-tool="revoke_all" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ပိတ်မည် (All)</button>
       </div>
-      <div id="actMsg" class="hidden text-[11px] font-semibold text-emerald-300"></div>
+      <div id="actMsg" class="hidden text-[11px] rounded-xl px-3 py-1.5"></div>
     </div>
 
-    <!-- SEARCH & USER LIST -->
-    <div class="glass rounded-2xl p-3.5 flex flex-col gap-2.5">
+    <!-- Search + List -->
+    <div class="glass rounded-2xl p-4 flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
         <input id="searchInp" type="text" placeholder="Gmail သို့ LhzHnw_Omni... ရှာရန်" class="inp flex-1 rounded-xl px-3 py-1.5 text-xs" />
         <button id="refreshBtn" type="button" class="rounded-xl px-3 py-1.5 text-xs font-bold glass text-amber-200">↻ Refresh</button>
       </div>
-      <div id="userList" class="flex flex-col gap-2"></div>
+      <div id="userList" class="flex flex-col gap-2.5 max-h-[55vh] overflow-y-auto pr-1"></div>
     </div>
   </div>
 
   <script>
-    const TOKEN_KEY = 'omni_admin_token_v1';
-    let token = localStorage.getItem(TOKEN_KEY) || '';
+    const TOKEN_KEY = 'omni_admin_token_v9';
+    let token = sessionStorage.getItem(TOKEN_KEY) || '';
     let allUsers = [];
 
-    const api = async (path, opts = {}) => {
+    const TOOL_META = [
+      { key: 'recap', label: 'Recap', color: 'amber' },
+      { key: 'dubbing', label: 'Dub', color: 'sky' },
+      { key: 'subtitles', label: 'Sub', color: 'emerald' },
+      { key: 'tts', label: 'TTS', color: 'violet' },
+    ];
+
+    const $ = id => document.getElementById(id);
+    function showActMsg(text, isErr = false) {
+      const el = $('actMsg');
+      el.textContent = text;
+      el.className = `text-[11px] rounded-xl px-3 py-1.5 border ${isErr ? 'bg-rose-500/15 border-rose-400/35 text-rose-200' : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'}`;
+    }
+
+    async function api(path, opts = {}) {
       const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
       if (token) headers['Authorization'] = 'Bearer ' + token;
       const res = await fetch(path, Object.assign({}, opts, { headers }));
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.detail || data.error || ('HTTP ' + res.status));
+      if (res.status === 401) {
+        token = ''; sessionStorage.removeItem(TOKEN_KEY);
+        $('dashBox').classList.add('hidden'); $('loginBox').classList.remove('hidden');
+        throw new Error('Login ပြန်ဝင်ပေးပါ');
+      }
+      if (!res.ok) throw new Error(data.detail || data.error || 'Error');
       return data;
-    };
+    }
 
-    const fmtDate = (iso) => {
-      if (!iso) return '—';
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return '—';
-      return d.toISOString().slice(0, 10);
-    };
+    function toolBadgeHtml(tk, label, color, info) {
+      if (info && info.active) {
+        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-${color}-400/20 border border-${color}-300/40 text-${color}-200">${label} ${info.days_left}d</span>`;
+      }
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-400">${label} —</span>`;
+    }
 
-    const renderUsers = () => {
-      const q = (document.getElementById('searchInp').value || '').trim().toLowerCase();
+    function renderUsers() {
+      const q = ($('searchInp').value || '').trim().toLowerCase();
       const filtered = allUsers.filter(u =>
-        !q || String(u.email).toLowerCase().includes(q) || String(u.account_id).toLowerCase().includes(q)
+        !q || (u.email || '').toLowerCase().includes(q) || (u.account_id || '').toLowerCase().includes(q)
       );
-      document.getElementById('stTotal').textContent = allUsers.length;
-      document.getElementById('stPro').textContent = allUsers.filter(u => u.effective_plan === 'pro').length;
-      document.getElementById('stLite').textContent = allUsers.filter(u => u.effective_plan === 'lite').length;
+      $('stTotal').textContent = allUsers.length;
+      $('stRecap').textContent = allUsers.filter(u => u.effective_tools?.recap?.active).length;
+      $('stDub').textContent = allUsers.filter(u => u.effective_tools?.dubbing?.active).length;
+      $('stSub').textContent = allUsers.filter(u => u.effective_tools?.subtitles?.active).length;
+      $('stTts').textContent = allUsers.filter(u => u.effective_tools?.tts?.active).length;
 
-      const list = document.getElementById('userList');
+      const box = $('userList');
       if (!filtered.length) {
-        list.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">သုံးစွဲသူ မရှိသေးပါ</div>';
+        box.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">သုံးစွဲသူ မရှိသေးပါ</div>';
         return;
       }
-      list.innerHTML = filtered.map(u => {
-        const badge = u.effective_plan === 'pro'
-          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40">PRO</span>'
-          : u.effective_plan === 'lite'
-            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-300/40">LITE</span>'
-            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">FREE</span>';
+      box.innerHTML = filtered.map(u => {
+        const et = u.effective_tools || {};
+        const badges = TOOL_META.map(m => toolBadgeHtml(m.key, m.label, m.color, et[m.key])).join(' ');
+        const btnCls = (tk, color) => {
+          const isOn = et[tk]?.active;
+          return isOn
+            ? `bg-${color}-500/30 border-${color}-300/60 text-${color}-100`
+            : `bg-white/[0.04] border-white/15 text-slate-300`;
+        };
         return `
-          <div class="rounded-xl p-2.5 bg-black/35 border border-white/10 flex flex-col gap-2">
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-white truncate">${u.email}</div>
-                <div class="text-[10.5px] text-amber-200/85">${u.account_id} · ကုန်မည့်ရက်: ${fmtDate(u.expires_at)} (${u.days_left || 0}d)</div>
-              </div>
-              ${badge}
+        <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 flex flex-col gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${u.email}</div>
+              <div class="text-[10.5px] text-amber-200/85">${u.account_id || '-'} · Thumbnail: <span class="text-emerald-300 font-bold">FREE</span></div>
             </div>
-            <div class="grid grid-cols-3 gap-1.5">
-              <button type="button" data-set="${u.email}|lite" class="rounded-lg py-1 text-[10.5px] font-bold bg-emerald-500/20 border border-emerald-300/35 text-emerald-200">Lite 30d</button>
-              <button type="button" data-set="${u.email}|pro" class="rounded-lg py-1 text-[10.5px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-200">Pro 30d</button>
-              <button type="button" data-set="${u.email}|free" class="rounded-lg py-1 text-[10.5px] font-bold bg-rose-500/15 border border-rose-400/30 text-rose-200">Revoke</button>
-            </div>
-          </div>`;
+            <div class="flex flex-wrap items-center gap-1">${badges}</div>
+          </div>
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
+            <button type="button" data-toggle="${u.email}|recap|${et.recap?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('recap','amber')}">${et.recap?.active ? 'Recap ပိတ်' : 'Recap +30d'}</button>
+            <button type="button" data-toggle="${u.email}|dubbing|${et.dubbing?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('dubbing','sky')}">${et.dubbing?.active ? 'Dub ပိတ်' : 'Dub +30d'}</button>
+            <button type="button" data-toggle="${u.email}|subtitles|${et.subtitles?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('subtitles','emerald')}">${et.subtitles?.active ? 'Sub ပိတ်' : 'Sub +30d'}</button>
+            <button type="button" data-toggle="${u.email}|tts|${et.tts?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('tts','violet')}">${et.tts?.active ? 'TTS ပိတ်' : 'TTS +30d'}</button>
+            <button type="button" data-toggle="${u.email}|all|1" class="rounded-lg py-1 text-[10px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-100">All +30d</button>
+            <button type="button" data-toggle="${u.email}|revoke_all|0" class="rounded-lg py-1 text-[10px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">Revoke All</button>
+          </div>
+        </div>`;
       }).join('');
-      list.querySelectorAll('[data-set]').forEach(btn => {
+
+      box.querySelectorAll('[data-toggle]').forEach(btn => {
         btn.addEventListener('click', async () => {
-          const [email, plan] = btn.getAttribute('data-set').split('|');
-          await setPlan(email, plan, 30);
+          const [email, tool, actStr] = btn.getAttribute('data-toggle').split('|');
+          const days = Math.max(1, Number($('actDays').value || 30));
+          await setTool(email, tool, actStr === '1', days);
         });
       });
-    };
+    }
 
-    const loadUsers = async () => {
-      const data = await api('/api/admin/users');
+    async function loadUsers() {
+      const data = await api('/api/admin/users', { method: 'GET' });
       allUsers = data.users || [];
       renderUsers();
-    };
+    }
 
-    const setPlan = async (email, plan, days) => {
-      const msg = document.getElementById('actMsg');
+    async function setTool(email, tool, active, days) {
       try {
-        const res = await api('/api/admin/set-plan', {
+        const res = await api('/api/admin/set-tool', {
           method: 'POST',
-          body: JSON.stringify({ email, plan, days: Number(days) || 30 })
+          body: JSON.stringify({ email, tool, active, days })
         });
-        msg.classList.remove('hidden', 'text-rose-300');
-        msg.classList.add('text-emerald-300');
-        msg.textContent = `✓ ${res.user.email} (${res.user.account_id}) → ${res.user.effective_plan.toUpperCase()} (${res.user.days_left}d)`;
+        const u = res.user || {};
+        const label = tool === 'revoke_all' ? 'ALL OFF' : tool === 'all' ? `ALL ON (${days}d)` : `${tool.toUpperCase()} ${active ? `ON (${days}d)` : 'OFF'}`;
+        showActMsg(`✓ ${u.email} (${u.account_id}) → ${label}`, false);
         await loadUsers();
       } catch (e) {
-        msg.classList.remove('hidden', 'text-emerald-300');
-        msg.classList.add('text-rose-300');
-        msg.textContent = '✗ ' + e.message;
+        showActMsg(e.message || 'မအောင်မြင်ပါ', true);
       }
-    };
+    }
 
-    const showDash = async () => {
-      document.getElementById('loginView').classList.add('hidden');
-      const dv = document.getElementById('dashView');
-      dv.classList.remove('hidden'); dv.classList.add('flex');
-      await loadUsers();
-    };
-
-    document.getElementById('loginBtn').addEventListener('click', async () => {
-      const err = document.getElementById('loginErr');
-      err.classList.add('hidden');
+    $('loginBtn').addEventListener('click', async () => {
+      const pw = $('adminPassInp').value.trim();
+      $('loginErr').classList.add('hidden');
       try {
-        const data = await api('/api/admin/login', {
-          method: 'POST',
-          body: JSON.stringify({ password: document.getElementById('adminPassInp').value })
-        });
+        const data = await api('/api/admin/login', { method: 'POST', body: JSON.stringify({ password: pw }) });
         token = data.token;
-        localStorage.setItem(TOKEN_KEY, token);
-        await showDash();
+        sessionStorage.setItem(TOKEN_KEY, token);
+        $('loginBox').classList.add('hidden'); $('dashBox').classList.remove('hidden');
+        await loadUsers();
       } catch (e) {
-        err.textContent = e.message;
-        err.classList.remove('hidden');
+        $('loginErr').textContent = e.message || 'Passcode မမှန်ပါ';
+        $('loginErr').classList.remove('hidden');
       }
     });
+    $('adminPassInp').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginBtn').click(); });
 
-    document.getElementById('logoutBtn').addEventListener('click', () => {
-      token = ''; localStorage.removeItem(TOKEN_KEY); location.reload();
+    $('logoutBtn').addEventListener('click', () => {
+      token = ''; sessionStorage.removeItem(TOKEN_KEY);
+      $('dashBox').classList.add('hidden'); $('loginBox').classList.remove('hidden');
     });
-    document.getElementById('refreshBtn').addEventListener('click', () => loadUsers().catch(() => {}));
-    document.getElementById('searchInp').addEventListener('input', renderUsers);
-    document.getElementById('btnActLite').addEventListener('click', () => setPlan(document.getElementById('actEmail').value, 'lite', document.getElementById('actDays').value));
-    document.getElementById('btnActPro').addEventListener('click', () => setPlan(document.getElementById('actEmail').value, 'pro', document.getElementById('actDays').value));
-    document.getElementById('btnActFree').addEventListener('click', () => setPlan(document.getElementById('actEmail').value, 'free', 0));
 
-    document.getElementById('exportBtn').addEventListener('click', async () => {
-      const data = await api('/api/admin/export');
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = 'OmniAI_Users_Backup.json';
-      a.click();
+    document.querySelectorAll('[data-act-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const em = ($('actEmail').value || '').trim().toLowerCase();
+        if (!em || !em.includes('@')) { showActMsg('Gmail မှန်ကန်စွာ ထည့်ပါ', true); return; }
+        const tool = btn.getAttribute('data-act-tool');
+        const days = Math.max(1, Number($('actDays').value || 30));
+        setTool(em, tool, tool !== 'revoke_all', days);
+      });
     });
-    document.getElementById('importInp').addEventListener('change', async (e) => {
-      const f = e.target.files && e.target.files[0];
+
+    $('searchInp').addEventListener('input', renderUsers);
+    $('refreshBtn').addEventListener('click', () => loadUsers().catch(() => {}));
+
+    $('exportBtn').addEventListener('click', async () => {
+      try {
+        const db = await api('/api/admin/export', { method: 'GET' });
+        const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `omni_ai_users_backup_${new Date().toISOString().slice(0,10)}.json`;
+        a.click();
+      } catch (e) { showActMsg(e.message, true); }
+    });
+
+    $('importInp').addEventListener('change', async (e) => {
+      const f = e.target.files?.[0];
       if (!f) return;
-      const txt = await f.text();
-      await api('/api/admin/import', { method: 'POST', body: txt });
-      await loadUsers();
+      try {
+        const obj = JSON.parse(await f.text());
+        const res = await api('/api/admin/import', { method: 'POST', body: JSON.stringify(obj) });
+        showActMsg(`✓ Backup ပြန်တင်ပြီးပါပြီ (${res.count} users)`, false);
+        await loadUsers();
+      } catch (err) { showActMsg('Backup ဖိုင် မမှန်ပါ', true); }
       e.target.value = '';
     });
 
     if (token) {
-      showDash().catch(() => { token = ''; localStorage.removeItem(TOKEN_KEY); });
+      $('loginBox').classList.add('hidden'); $('dashBox').classList.remove('hidden');
+      loadUsers().catch(() => {});
     }
   </script>
 </body>

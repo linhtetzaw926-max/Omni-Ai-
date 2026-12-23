@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="8.0.1")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="9.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -724,13 +724,14 @@ async def tts_direct(req: TtsDirectRequest):
 
 
 
-# === Omni AI v8.0.0 · Server-Backed Admin Control Board & Subscription DB ===
+# === Omni AI v9.0.0 · Server-Backed Per-Tool Subscription DB & Admin Control Board ===
 import json, secrets, datetime
 from fastapi import Header, HTTPException
 
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "LhzHnw@2026")
 ADMIN_TOKENS: set = set()
 USERS_DB_PATH = Path(__file__).parent / "users_db.json"
+PAID_TOOLS = ("recap", "dubbing", "subtitles", "tts")
 
 def _load_users_db() -> dict:
     if USERS_DB_PATH.exists():
@@ -748,25 +749,75 @@ def _save_users_db(db: dict) -> None:
     except Exception:
         pass
 
+def _calc_expiry_info(exp_str: str, now: datetime.datetime) -> dict:
+    if exp_str:
+        try:
+            exp_dt = datetime.datetime.fromisoformat(str(exp_str).replace("Z", "+00:00"))
+            diff = (exp_dt - now).total_seconds()
+            if diff > 0:
+                return {
+                    "active": True,
+                    "days_left": max(1, int((diff + 86399) // 86400)),
+                    "expires_at": exp_dt.isoformat(),
+                }
+        except Exception:
+            pass
+    return {"active": False, "days_left": 0, "expires_at": ""}
+
 def _enrich_user(u: dict) -> dict:
     now = datetime.datetime.now(datetime.timezone.utc)
     plan = str(u.get("plan") or "free").lower()
-    exp_str = u.get("expires_at") or ""
-    days_left = 0
-    eff = "free"
-    if plan in ("lite", "pro") and exp_str:
-        try:
-            exp_dt = datetime.datetime.fromisoformat(exp_str.replace("Z", "+00:00"))
-            diff = (exp_dt - now).total_seconds()
-            if diff > 0:
-                eff = plan
-                days_left = max(1, int((diff + 86399) // 86400))
-        except Exception:
-            pass
+    legacy_info = _calc_expiry_info(u.get("expires_at") or "", now)
+    raw_tools = u.get("tools") if isinstance(u.get("tools"), dict) else {}
+
+    effective_tools = {}
+    max_days = 0
+    active_count = 0
+    for tk in PAID_TOOLS:
+        if tk in raw_tools:
+            info = _calc_expiry_info(raw_tools.get(tk) or "", now)
+        elif legacy_info["active"] and (
+            plan == "pro" or (plan == "lite" and tk in ("dubbing", "subtitles", "tts"))
+        ):
+            info = dict(legacy_info)
+        else:
+            info = {"active": False, "days_left": 0, "expires_at": ""}
+        effective_tools[tk] = info
+        if info["active"]:
+            active_count += 1
+            if info["days_left"] > max_days:
+                max_days = info["days_left"]
+
+    effective_tools["thumbnail"] = {"active": True, "days_left": 0, "expires_at": "", "free": True}
+
+    eff_plan = "free"
+    if active_count == len(PAID_TOOLS):
+        eff_plan = "pro"
+    elif active_count > 0:
+        eff_plan = "lite"
+
     out = dict(u)
-    out["effective_plan"] = eff
-    out["days_left"] = days_left
+    out["effective_plan"] = eff_plan
+    out["effective_tools"] = effective_tools
+    out["days_left"] = max_days
+    out["active_tool_count"] = active_count
     return out
+
+def _ensure_user(db: dict, email: str) -> dict:
+    if email not in db["users"]:
+        seq = int(db.get("next_seq") or 1)
+        db["users"][email] = {
+            "email": email,
+            "account_id": f"LhzHnw_Omni{seq}",
+            "plan": "free",
+            "expires_at": "",
+            "tools": {},
+            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        db["next_seq"] = seq + 1
+    if not isinstance(db["users"][email].get("tools"), dict):
+        db["users"][email]["tools"] = {}
+    return db["users"][email]
 
 def _require_admin(authorization: Optional[str]) -> None:
     tok = ""
@@ -789,27 +840,21 @@ def api_user_bind(payload: dict):
         raise HTTPException(status_code=400, detail="Valid Gmail required")
     db = _load_users_db()
     if email not in db["users"]:
-        seq = int(db.get("next_seq") or 1)
-        db["users"][email] = {
-            "email": email,
-            "account_id": f"LhzHnw_Omni{seq}",
-            "plan": "free",
-            "expires_at": "",
-            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        }
-        db["next_seq"] = seq + 1
+        _ensure_user(db, email)
         _save_users_db(db)
     return {"ok": True, "user": _enrich_user(db["users"][email])}
 
 @app.get("/api/user/status")
 def api_user_status(email: str = ""):
     em = str(email or "").strip().lower()
+    empty_tools = {k: {"active": False, "days_left": 0, "expires_at": ""} for k in PAID_TOOLS}
+    empty_tools["thumbnail"] = {"active": True, "days_left": 0, "expires_at": "", "free": True}
     if not em or "@" not in em:
-        return {"ok": False, "user": {"email": "", "account_id": "", "effective_plan": "free", "days_left": 0}}
+        return {"ok": False, "user": {"email": "", "account_id": "", "effective_plan": "free", "days_left": 0, "effective_tools": empty_tools}}
     db = _load_users_db()
     u = db["users"].get(em)
     if not u:
-        return {"ok": False, "user": {"email": em, "account_id": "", "effective_plan": "free", "days_left": 0}}
+        return {"ok": False, "user": {"email": em, "account_id": "", "effective_plan": "free", "days_left": 0, "effective_tools": empty_tools}}
     return {"ok": True, "user": _enrich_user(u)}
 
 @app.post("/api/admin/login")
@@ -829,34 +874,76 @@ def api_admin_users(authorization: Optional[str] = Header(default=None)):
     users.sort(key=lambda x: x.get("created_at") or "", reverse=True)
     return {"ok": True, "users": users, "next_seq": db.get("next_seq", 1)}
 
+@app.post("/api/admin/set-tool")
+def api_admin_set_tool(payload: dict, authorization: Optional[str] = Header(default=None)):
+    _require_admin(authorization)
+    raw = str(payload.get("email") or "").strip().lower()
+    tool = str(payload.get("tool") or "").strip().lower()
+    active = bool(payload.get("active", True))
+    try:
+        days = max(0, min(3650, int(payload.get("days") if payload.get("days") is not None else 30)))
+    except Exception:
+        days = 30
+    if not raw or "@" not in raw:
+        raise HTTPException(status_code=400, detail="Valid Gmail required")
+    if tool not in (*PAID_TOOLS, "all", "revoke_all"):
+        raise HTTPException(status_code=400, detail="Invalid tool")
+
+    db = _load_users_db()
+    u = _ensure_user(db, raw)
+    now = datetime.datetime.now(datetime.timezone.utc)
+    exp_iso = (now + datetime.timedelta(days=days)).isoformat() if (active and days > 0) else ""
+
+    if tool == "revoke_all":
+        u["plan"] = "free"
+        u["expires_at"] = ""
+        u["tools"] = {tk: "" for tk in PAID_TOOLS}
+    elif tool == "all":
+        if active and days > 0:
+            u["plan"] = "pro"
+            u["expires_at"] = exp_iso
+            u["tools"] = {tk: exp_iso for tk in PAID_TOOLS}
+        else:
+            u["plan"] = "free"
+            u["expires_at"] = ""
+            u["tools"] = {tk: "" for tk in PAID_TOOLS}
+    else:
+        # Preserve any legacy plan tools explicitly when switching to per-tool mode
+        enriched = _enrich_user(u)
+        for tk in PAID_TOOLS:
+            if tk not in u["tools"]:
+                u["tools"][tk] = enriched["effective_tools"][tk]["expires_at"]
+        u["tools"][tool] = exp_iso
+
+    _save_users_db(db)
+    return {"ok": True, "user": _enrich_user(u)}
+
 @app.post("/api/admin/set-plan")
 def api_admin_set_plan(payload: dict, authorization: Optional[str] = Header(default=None)):
     _require_admin(authorization)
     raw = str(payload.get("email") or "").strip().lower()
     plan = str(payload.get("plan") or "free").strip().lower()
-    days = max(0, min(3650, int(payload.get("days") or 30)))
+    try:
+        days = max(0, min(3650, int(payload.get("days") or 30)))
+    except Exception:
+        days = 30
     if not raw or "@" not in raw:
         raise HTTPException(status_code=400, detail="Valid Gmail required")
     if plan not in ("free", "lite", "pro"):
         raise HTTPException(status_code=400, detail="Invalid plan")
     db = _load_users_db()
-    if raw not in db["users"]:
-        seq = int(db.get("next_seq") or 1)
-        db["users"][raw] = {
-            "email": raw,
-            "account_id": f"LhzHnw_Omni{seq}",
-            "plan": "free",
-            "expires_at": "",
-            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        }
-        db["next_seq"] = seq + 1
-    u = db["users"][raw]
+    u = _ensure_user(db, raw)
     u["plan"] = plan
     if plan == "free" or days <= 0:
         u["expires_at"] = ""
+        u["tools"] = {tk: "" for tk in PAID_TOOLS}
     else:
-        exp = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)
-        u["expires_at"] = exp.isoformat()
+        exp = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)).isoformat()
+        u["expires_at"] = exp
+        if plan == "pro":
+            u["tools"] = {tk: exp for tk in PAID_TOOLS}
+        else:
+            u["tools"] = {"recap": "", "dubbing": exp, "subtitles": exp, "tts": exp}
     _save_users_db(db)
     return {"ok": True, "user": _enrich_user(u)}
 
