@@ -1332,6 +1332,7 @@
         document.getElementById('gmailChipBtn').textContent = state.gmail || '+ Gmail ထည့်ရန်';
         document.getElementById('menuGmailDisplay').textContent = state.gmail || 'မထည့်ရသေးပါ';
         document.getElementById('menuPlanDisplay').textContent = `${plan.name} (${plan.duration})`;
+        if (typeof applyServerPlanToUI === 'function' && state.serverPlan) applyServerPlanToUI();
 
         const aaiOk = state.assemblyConfirmed && !!state.assemblyKey;
         const gemOk = state.geminiConfirmed && !!state.geminiKey;
@@ -2516,62 +2517,10 @@
           state.accountId = assignSequentialOmniId(v);
           saveCreds();
           syncAccountIdUI();
-          refreshServerSubscription(true);
+          if (typeof renderHome === 'function') renderHome();
+          if (typeof refreshServerSubscription === 'function') refreshServerSubscription(true);
 
-      // === Omni AI v8.0.0 · Live Admin-Controlled Subscription Sync ===
-      const OMNI_API_BASE = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
-      state.serverPlan = state.serverPlan || ''; // '', 'free', 'lite', 'pro'
-      state.serverDaysLeft = Number(state.serverDaysLeft || 0);
 
-      async function refreshServerSubscription(bindIfNeeded = false) {
-        if (!state.gmail || !state.gmail.includes('@')) return;
-        try {
-          const url = bindIfNeeded
-            ? `${OMNI_API_BASE}/api/user/bind`
-            : `${OMNI_API_BASE}/api/user/status?email=${encodeURIComponent(state.gmail)}`;
-          const res = await fetch(url, bindIfNeeded
-            ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: state.gmail }) }
-            : { method: 'GET' });
-          if (!res.ok) return;
-          const data = await res.json();
-          if (data && data.user) {
-            if (data.user.account_id) state.accountId = data.user.account_id;
-            const eff = String(data.user.effective_plan || 'free').toLowerCase();
-            state.serverPlan = eff;
-            state.serverDaysLeft = Number(data.user.days_left || 0);
-            if (eff === 'pro') state.planId = 'premium_pro';
-            else if (eff === 'lite') state.planId = 'premium_lite';
-            saveCreds();
-            if (typeof syncAccountIdUI === 'function') syncAccountIdUI();
-            const plEl = document.getElementById('menuPlanDisplay');
-            if (plEl) {
-              if (eff === 'pro') plEl.textContent = `Premium Pro (${state.serverDaysLeft} Days)`;
-              else if (eff === 'lite') plEl.textContent = `Premium Lite (${state.serverDaysLeft} Days)`;
-              else plEl.textContent = 'Free (Plan ဝယ်ယူရန်)';
-            }
-          }
-        } catch (e) {}
-      }
-
-      function checkToolAccess(toolName) {
-        // Owner can enforce strict plan locks once user binds Gmail
-        const eff = state.serverPlan || (state.planId === 'premium_pro' ? 'pro' : state.planId === 'premium_lite' ? 'lite' : 'free');
-        if (toolName === 'recap_10h' || toolName === 'dubbing_10h') {
-          if (eff !== 'pro') {
-            showToast('Movie recap 10 နာရီ / Dubbing 10 နာရီ အတွက် Premium Pro (150,000 Ks) လိုအပ်ပါသည်', true);
-            openPaymentCheckout('premium_pro');
-            return false;
-          }
-        } else if (eff === 'free') {
-          showToast('ဤခလုပ်ကို သုံးရန် Premium Lite သို့ Pro ဝယ်ယူပေးပါ', true);
-          openPaymentCheckout('premium_lite');
-          return false;
-        }
-        return true;
-      }
-
-      // Sync on load silently
-      setTimeout(() => refreshServerSubscription(true), 800);
         });
       }
       const gmPickBtn = document.getElementById('menuPickGmailBtn');
@@ -3545,6 +3494,91 @@
           fetch(`${base}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
         } catch (e) {}
       })();
+    
+      // === Omni AI v8.0.2 · Live Admin-Controlled Subscription Sync (Top-Level) ===
+      const OMNI_API_BASE = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname))
+        ? location.origin
+        : 'https://omni-ai-qzkt.onrender.com';
+      state.serverPlan = state.serverPlan || '';
+      state.serverDaysLeft = Number(state.serverDaysLeft || 0);
+
+      function applyServerPlanToUI() {
+        const plEl = document.getElementById('menuPlanDisplay');
+        const gmStatus = document.getElementById('menuGmailStatus');
+        if (gmStatus) gmStatus.textContent = state.gmail || 'မထည့်ရသေးပါ';
+        if (plEl && state.serverPlan) {
+          if (state.serverPlan === 'pro') {
+            plEl.textContent = `Premium Pro (${state.serverDaysLeft} Days)`;
+            plEl.className = 'font-semibold text-amber-300';
+          } else if (state.serverPlan === 'lite') {
+            plEl.textContent = `Premium Lite (${state.serverDaysLeft} Days)`;
+            plEl.className = 'font-semibold text-emerald-300';
+          } else {
+            plEl.textContent = 'Free (Plan ဝယ်ယူရန်)';
+            plEl.className = 'font-semibold text-rose-300';
+          }
+        }
+      }
+
+      async function refreshServerSubscription(bindIfNeeded = false) {
+        if (!state.gmail || !state.gmail.includes('@')) return;
+        try {
+          const url = bindIfNeeded
+            ? `${OMNI_API_BASE}/api/user/bind`
+            : `${OMNI_API_BASE}/api/user/status?email=${encodeURIComponent(state.gmail)}`;
+          const res = await fetch(url, bindIfNeeded
+            ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: state.gmail }) }
+            : { method: 'GET' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.user) {
+            if (data.user.account_id) state.accountId = data.user.account_id;
+            const eff = String(data.user.effective_plan || 'free').toLowerCase();
+            state.serverPlan = eff;
+            state.serverDaysLeft = Number(data.user.days_left || 0);
+            if (eff === 'pro') state.planId = 'premium_pro';
+            else if (eff === 'lite') state.planId = 'premium_lite';
+            saveCreds();
+            if (typeof syncAccountIdUI === 'function') syncAccountIdUI();
+            if (typeof renderHome === 'function') renderHome();
+            applyServerPlanToUI();
+          }
+        } catch (e) {}
+      }
+
+      function checkToolAccess(toolName) {
+        const eff = state.serverPlan || (state.planId === 'premium_pro' ? 'pro' : state.planId === 'premium_lite' ? 'lite' : 'free');
+        if (toolName === 'recap_10h') {
+          if (eff !== 'pro') {
+            showToast('Movie recap 10 နာရီ အတွက် Premium Pro (150,000 Ks) လိုအပ်ပါသည်', true);
+            if (typeof openPaymentCheckout === 'function') openPaymentCheckout('premium_pro');
+            return false;
+          }
+        } else if (eff === 'free') {
+          showToast('ဤခလုပ်ကို သုံးရန် Premium Lite သို့ Pro ဝယ်ယူပေးပါ', true);
+          if (typeof openPaymentCheckout === 'function') openPaymentCheckout('premium_lite');
+          return false;
+        }
+        return true;
+      }
+
+      window.refreshServerSubscription = refreshServerSubscription;
+      window.checkToolAccess = checkToolAccess;
+
+      // Also refresh whenever user opens the Menu drawer
+      const _origMenuBtn = document.getElementById('openMenuBtn');
+      if (_origMenuBtn) {
+        _origMenuBtn.addEventListener('click', () => {
+          if (state.gmail && state.gmail.includes('@')) refreshServerSubscription(true);
+        });
+      }
+
+      // Sync on load silently & keep fresh when tab regains focus
+      setTimeout(() => refreshServerSubscription(true), 600);
+      window.addEventListener('focus', () => {
+        if (state.gmail && state.gmail.includes('@')) refreshServerSubscription(false);
+      });
+
     </script>
 </body>
 </html>
