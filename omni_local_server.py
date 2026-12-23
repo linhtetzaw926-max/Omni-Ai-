@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="8.0.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="8.0.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -721,9 +721,7 @@ async def tts_direct(req: TtsDirectRequest):
     })
 
 
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")))
+
 
 
 # === Omni AI v8.0.0 · Server-Backed Admin Control Board & Subscription DB ===
@@ -874,3 +872,8 @@ def api_admin_import(payload: dict, authorization: Optional[str] = Header(defaul
         raise HTTPException(status_code=400, detail="Invalid backup JSON")
     _save_users_db(payload)
     return {"ok": True, "count": len(payload.get("users") or {})}
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")))
