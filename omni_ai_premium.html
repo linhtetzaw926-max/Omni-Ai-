@@ -304,10 +304,9 @@
             </div>
           </div>
 
-          <button type="button" id="renewBtn"
-            class="btn-gold rounded-full px-3.5 py-2 text-[11.5px] font-bold shrink-0 whitespace-nowrap">
-            သက်တမ်းတိုးမည်
-          </button>
+          <div id="welcomeGreenMsg" class="text-[11px] font-bold text-emerald-300 text-right leading-snug max-w-[140px] shrink-0">
+            OmniAi မှာနွေးထွေးစွာ<br/>ကြိုဆိုပါတယ်ဗျ
+          </div>
         </div>
 
         <div class="h-px bg-white/10"></div>
@@ -755,15 +754,20 @@
     </div>
 
     <div id="menuGmailBox" class="rounded-2xl p-3 glass border border-rose-400/60 bg-rose-500/10 flex flex-col gap-2 transition-colors">
-      <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Gmail</span><span id="menuGmailDisplay" class="font-medium text-white truncate max-w-[180px]">မထည့်ရသေးပါ</span></div>
+      <div class="flex items-center justify-between text-[11.5px] gap-2">
+        <span class="text-slate-300/80 shrink-0">Gmail</span>
+        <span id="menuGmailDisplay" class="font-semibold text-rose-300 truncate max-w-[205px]">Gmail account အရင်ချိတ်ဆက်ပါ</span>
+      </div>
       <div id="menuGmailBindWrap" class="flex flex-col gap-1.5 pt-0.5">
-        <div class="flex gap-1.5">
-          <input type="email" id="menuGmailInput" placeholder="yourname@gmail.com" class="api-input flex-1 min-w-0 rounded-xl px-3 py-1.5 text-[11.5px]" />
-          <button type="button" id="menuGmailBindBtn" class="btn-gold rounded-xl px-3 py-1.5 text-[11px] font-bold shrink-0">ချိတ်မည်</button>
+        <input type="email" id="menuGmailInput" placeholder="yourname@gmail.com" class="api-input w-full rounded-xl px-3 py-2 text-[12px]" />
+        <div class="grid grid-cols-2 gap-1.5">
+          <button type="button" id="menuGmailBindBtn" class="rounded-xl py-1.5 px-2 text-[11.5px] font-extrabold bg-emerald-500/25 border border-emerald-400/60 text-emerald-100 hover:bg-emerald-500/35 transition">အတည်ပြု</button>
+          <button type="button" id="menuGmailCancelBtn" class="rounded-xl py-1.5 px-2 text-[11.5px] font-extrabold bg-rose-500/20 border border-rose-400/55 text-rose-100 hover:bg-rose-500/35 transition">ပယ်ဖျက်မည်</button>
         </div>
         <button type="button" id="menuPickGmailBtn" class="rounded-xl py-1.5 px-2.5 text-[11px] font-semibold bg-white/[0.06] border border-white/15 text-amber-200 hover:bg-white/10 transition">📧 ကိုယ်ပိုင် Gmail ရွေးချယ်မည်</button>
       </div>
-      <div class="flex items-center justify-between text-[12px] pt-0.5 border-t border-white/10"><span class="text-slate-300/75">Package</span><span id="menuPlanDisplay" class="font-semibold text-emerald-300">Premium Lite (30 Days)</span></div>
+      <div id="menuGmailServerMsg" class="hidden text-[10.5px] font-semibold rounded-lg px-2.5 py-1 text-center"></div>
+      <div class="flex items-center justify-between text-[12px] pt-1 border-t border-white/10"><span class="text-slate-300/75">Package</span><span id="menuPlanDisplay" class="font-semibold text-rose-300">Gmail အရင်ချိတ်ပါ</span></div>
       <div class="flex items-center justify-between text-[12px]"><span class="text-slate-300/75">Account ID</span><span id="menuAccountIdDisplay" class="font-bold text-amber-200 tracking-widest px-2.5 py-0.5 rounded-lg bg-amber-400/10 border border-amber-300/25 select-none" style="user-select:none;-webkit-user-select:none;" oncopy="return false;" oncut="return false;" oncontextmenu="return false;">-</span></div>
     </div>
 
@@ -1415,7 +1419,7 @@
       mBack.addEventListener('click', e => { if (e.target === mBack) closeModal(); });
 
       // Renew & Gmail & Admin
-      document.getElementById('renewBtn').addEventListener('click', () => {
+      document.getElementById('renewBtn')?.addEventListener('click', () => {
         const btnHtml = (p) => `
           <button type="button" data-rp="${p.id}" class="rounded-2xl p-3 text-left border flex items-center justify-between gap-2 ${p.id === state.planId ? 'bg-amber-400/15 border-amber-300' : 'bg-white/[0.04] border-white/10'}">
             <div><div class="text-[13.5px] font-bold text-white">${p.duration === '1 Mon' ? '1 လစာ (30 Days)' : '15 ရက် (15 Days)'}</div>
@@ -1466,35 +1470,35 @@
         showScreen('screen2View');
       };
       document.getElementById('brandHomeBtn').addEventListener('click', () => showScreen('screen1View'));
-      document.getElementById('openHeroRecapBtn').addEventListener('click', () => {
-        if (!checkToolAccess('recap_10h')) return;
+      document.getElementById('openHeroRecapBtn').addEventListener('click', async () => {
+        if (!(await checkToolAccessAsync('recap_10h'))) return;
         openBatch10hStudio('recap');
       });
 
-      // Tool cards on Screen 1 (all paid tools strictly enforced; Thumbnail is FREE)
+      // Tool cards on Screen 1 (live server check on click; Thumbnail is always FREE)
       document.querySelectorAll('[data-tool]').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const t = btn.getAttribute('data-tool');
           if (t === 'recap') {
-            if (!checkToolAccess('recap_30m')) return;
+            if (!(await checkToolAccessAsync('recap_30m'))) return;
             state.modeTitle = 'Recap to Recap (မိနစ် 30)';
             document.getElementById('s2ModeTitle').textContent = state.modeTitle;
             enterStudioMode('recap');
             return;
           }
           if (t === 'subtitles') {
-            if (!checkToolAccess('subtitles')) return;
+            if (!(await checkToolAccessAsync('subtitles'))) return;
             state.modeTitle = 'Subtitles (SRT & Video)';
             document.getElementById('s2ModeTitle').textContent = state.modeTitle;
             enterStudioMode('subtitles');
             return;
           } else if (t === 'dubbing') {
-            if (!checkToolAccess('dubbing')) return;
+            if (!(await checkToolAccessAsync('dubbing'))) return;
             openBatch10hStudio('dubbing');
           } else if (t === 'thumbnail') {
             openThumbnailStudio(); // FREE
           } else if (t === 'tts') {
-            if (!checkToolAccess('tts')) return;
+            if (!(await checkToolAccessAsync('tts'))) return;
             openTtsStudioModal();
           }
         });
@@ -2524,30 +2528,61 @@
         // Show ***** ONLY after Gmail is bound; show '-' before binding
         if (idEl) idEl.textContent = (state.gmail && state.gmail.includes('@')) ? '*****' : '-';
         if (gmEl) gmEl.textContent = state.gmail || 'မထည့်ရသေးပါ';
-        if (wrap) wrap.classList.toggle('hidden', !!(state.gmail && state.gmail.includes('@')));
+        // Always keep Gmail input + အတည်ပြု / ပယ်ဖျက်မည် visible so users can update anytime
         if (typeof applyGmailBoxColor === 'function') applyGmailBoxColor();
       }
       const gmBindBtn = document.getElementById('menuGmailBindBtn');
+      const gmCancelBtn = document.getElementById('menuGmailCancelBtn');
+      function setGmailServerMsg(text, ok = true) {
+        const el = document.getElementById('menuGmailServerMsg');
+        if (!el) return;
+        if (!text) { el.className = 'hidden'; el.textContent = ''; return; }
+        el.textContent = text;
+        el.className = ok
+          ? 'text-[10.5px] font-semibold rounded-lg px-2.5 py-1 text-center bg-emerald-500/20 border border-emerald-400/45 text-emerald-200'
+          : 'text-[10.5px] font-semibold rounded-lg px-2.5 py-1 text-center bg-rose-500/20 border border-rose-400/45 text-rose-200';
+      }
       if (gmBindBtn) {
         gmBindBtn.addEventListener('click', async () => {
           const inp = document.getElementById('menuGmailInput');
           const v = (inp ? inp.value : '').trim().toLowerCase();
-          if (!v || !v.includes('@')) { showToast('မှန်ကန်သော Gmail လိပ်စာ ထည့်ပေးပါ', true); return; }
+          if (!v || !v.includes('@')) {
+            setGmailServerMsg('Gmail လိပ်စာ မှန်ကန်စွာ ရိုက်ထည့်ပေးပါ', false);
+            showToast('မှန်ကန်သော Gmail လိပ်စာ ထည့်ပေးပါ', true);
+            return;
+          }
           gmBindBtn.disabled = true;
           gmBindBtn.textContent = 'ချိတ်နေ...';
           state.gmail = v;
           state.accountId = assignSequentialOmniId(v);
           saveCreds();
-          syncAccountIdUI();
           if (typeof applyGmailBoxColor === 'function') applyGmailBoxColor();
           try {
             if (typeof refreshServerSubscription === 'function') {
-              await refreshServerSubscription(true);
+              const ok = await refreshServerSubscription(true);
+              if (ok) setGmailServerMsg('✓ Admin Board မှာ ချိတ်ဆက်ပြီးပါပြီ', true);
+              else setGmailServerMsg('Server ချိတ်ဆက်မှု မအောင်မြင်ပါ — ထပ်စမ်းကြည့်ပါ', false);
             }
           } finally {
             gmBindBtn.disabled = false;
-            gmBindBtn.textContent = 'ချိတ်မည်';
+            gmBindBtn.textContent = 'အတည်ပြု';
           }
+          if (typeof renderHome === 'function') renderHome();
+          if (typeof applyServerPlanToUI === 'function') applyServerPlanToUI();
+        });
+      }
+      if (gmCancelBtn) {
+        gmCancelBtn.addEventListener('click', () => {
+          state.gmail = '';
+          state.accountId = '';
+          state.serverTools = {};
+          state.serverPlan = '';
+          state.serverDaysLeft = 0;
+          saveCreds();
+          const inp = document.getElementById('menuGmailInput');
+          if (inp) { inp.value = ''; inp.focus(); }
+          setGmailServerMsg('Gmail ဖျက်ပြီးပါပြီ — အသစ်ထည့်နိုင်ပါသည်', true);
+          if (typeof applyGmailBoxColor === 'function') applyGmailBoxColor();
           if (typeof renderHome === 'function') renderHome();
           if (typeof applyServerPlanToUI === 'function') applyServerPlanToUI();
         });
@@ -3515,15 +3550,7 @@
         render();
       }
 
-    })();
-        // Silent background wake-up ping so Render starts waking immediately on app open (OMNI_WAKE_PING_INSTALLED)
-      (() => {
-        try {
-          const base = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
-          fetch(`${base}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
-        } catch (e) {}
-      })();
-    
+
       // === Omni AI v10.0.0 · Real Gmail Bind + Exact-Second Per-Tool Sync ===
       const OMNI_API_BASE = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname))
         ? location.origin
@@ -3534,10 +3561,15 @@
       state.serverOffsetMs = Number(state.serverOffsetMs || 0);
 
       function isToolLiveNow(key) {
-        const info = state.serverTools && state.serverTools[key];
+        const st = state.serverTools || {};
+        let info = st[key];
+        if ((!info || !info.active) && (key === 'recap_10h' || key === 'recap_30m') && st.recap) {
+          info = st.recap;
+        }
         if (!info) return false;
         if (info.expires_at) {
-          return (new Date(info.expires_at).getTime() - (Date.now() + state.serverOffsetMs)) > 0;
+          const left = new Date(info.expires_at).getTime() - (Date.now() + (state.serverOffsetMs || 0));
+          return Number.isFinite(left) && left > 0;
         }
         return !!info.active;
       }
@@ -3546,27 +3578,31 @@
         const box = document.getElementById('menuGmailBox');
         const gmEl = document.getElementById('menuGmailDisplay');
         const idEl = document.getElementById('menuAccountIdDisplay');
-        const wrap = document.getElementById('menuGmailBindWrap');
+        const inp = document.getElementById('menuGmailInput');
+        const sBtn = document.getElementById('gmailBtn');
         const connected = !!(state.gmail && state.gmail.includes('@'));
         if (box) {
           box.classList.remove('border-rose-400/60', 'bg-rose-500/10', 'border-emerald-400/60', 'bg-emerald-500/10');
-          if (connected) {
-            box.classList.add('border-emerald-400/60', 'bg-emerald-500/10');
-          } else {
-            box.classList.add('border-rose-400/60', 'bg-rose-500/10');
-          }
+          box.classList.add(connected ? 'border-emerald-400/60' : 'border-rose-400/60');
+          box.classList.add(connected ? 'bg-emerald-500/10' : 'bg-rose-500/10');
         }
         if (gmEl) {
-          gmEl.textContent = connected ? state.gmail : 'မထည့်ရသေးပါ';
+          gmEl.textContent = connected ? 'Gmail Account ချိတ်ဆက်ပြီးပါပြီ' : 'Gmail account အရင်ချိတ်ဆက်ပါ';
           gmEl.className = connected
-            ? 'font-semibold text-emerald-300 truncate max-w-[180px]'
-            : 'font-semibold text-rose-300 truncate max-w-[180px]';
+            ? 'font-bold text-emerald-300 truncate max-w-[205px]'
+            : 'font-bold text-rose-300 truncate max-w-[205px]';
+        }
+        if (inp && connected && !inp.value) {
+          inp.value = state.gmail;
         }
         if (idEl) {
           idEl.textContent = connected ? '*****' : '-';
         }
-        if (wrap) {
-          wrap.classList.toggle('hidden', connected);
+        if (sBtn) {
+          sBtn.textContent = connected ? 'Gmail Account ချိတ်ဆက်ပြီးပါပြီ' : 'Gmail account အရင်ချိတ်ဆက်ပါ';
+          sBtn.className = connected
+            ? 'text-[11px] font-bold text-emerald-300 truncate max-w-[185px]'
+            : 'text-[11px] font-bold text-rose-300 truncate max-w-[185px]';
         }
       }
 
@@ -3604,7 +3640,7 @@
 
       async function refreshServerSubscription(bindIfNeeded = false) {
         applyGmailBoxColor();
-        if (!state.gmail || !state.gmail.includes('@')) return;
+        if (!state.gmail || !state.gmail.includes('@')) return false;
         try {
           const url = bindIfNeeded
             ? `${OMNI_API_BASE}/api/user/bind`
@@ -3612,7 +3648,10 @@
           const res = await fetch(url, bindIfNeeded
             ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: state.gmail }) }
             : { method: 'GET' });
-          if (!res.ok) { if (bindIfNeeded) showToast('Server ချိတ်ဆက်မှု မအောင်မြင်ပါ — ထပ်စမ်းကြည့်ပါ', true); return; }
+          if (!res.ok) {
+            if (bindIfNeeded) showToast('Server ချိတ်ဆက်မှု မအောင်မြင်ပါ — ထပ်စမ်းကြည့်ပါ', true);
+            return false;
+          }
           const data = await res.json();
           if (data && data.user) {
             if (data.user.server_now) {
@@ -3626,8 +3665,13 @@
             if (typeof syncAccountIdUI === 'function') syncAccountIdUI();
             if (typeof renderHome === 'function') renderHome();
             applyServerPlanToUI();
+            return true;
           }
-        } catch (e) { if (bindIfNeeded) showToast('အင်တာနက် / Server ချိတ်မရသေးပါ — ထပ်စမ်းကြည့်ပါ', true); }
+          return false;
+        } catch (e) {
+          if (bindIfNeeded) showToast('အင်တာနက် / Server ချိတ်မရသေးပါ — ထပ်စမ်းကြည့်ပါ', true);
+          return false;
+        }
       }
 
       const TOOL_CHECKOUT_MAP = {
@@ -3638,14 +3682,37 @@
         tts: { planId: 'tool_tts', name: 'Text to Speech', price: '25,000 Ks / THB 220' },
       };
 
+      async function checkToolAccessAsync(toolName) {
+        if (toolName === 'thumbnail') return true;
+        const key = toolName === 'recap' ? 'recap_30m' : toolName;
+        if (state.gmail && state.gmail.includes('@') && !isToolLiveNow(key)) {
+          await refreshServerSubscription(false);
+        }
+        return checkToolAccess(toolName);
+      }
+
+      window.checkToolAccessAsync = checkToolAccessAsync;
       function checkToolAccess(toolName) {
         if (toolName === 'thumbnail') return true; // Always FREE
         const key = toolName === 'recap' ? 'recap_30m' : toolName;
         const meta = TOOL_CHECKOUT_MAP[key];
         if (!meta) return true;
         if (!state.gmail || !state.gmail.includes('@')) {
-          showToast('Gmail account အရင်ချိတ်ဆက်ပေးပါ', true);
-          if (typeof openMenu === 'function') openMenu();
+          showToast('Gmail account အရင်ချိတ်ဆက်ပါ', true);
+          if (typeof openModal === 'function') {
+            openModal('Gmail account အရင်ချိတ်ဆက်ပါ', `
+              <div class="flex flex-col gap-3 text-center py-2">
+                <div class="text-xs text-rose-200 leading-relaxed">ဤခလုတ်ကို သုံးရန် သင့် Gmail ကို Menu ထဲတွင် အရင်ထည့်ပြီး <strong>အတည်ပြု</strong> နှိပ်ပေးပါ။</div>
+                <button type="button" id="modalGoMenuBindBtn" class="btn-gold rounded-2xl py-2.5 px-4 text-xs font-extrabold">Menu ဖွင့်ပြီး Gmail ချိတ်မည်</button>
+              </div>
+            `);
+            setTimeout(() => {
+              document.getElementById('modalGoMenuBindBtn')?.addEventListener('click', () => {
+                if (typeof closeModal === 'function') closeModal();
+                if (typeof openMenu === 'function') openMenu();
+              });
+            }, 30);
+          }
           return false;
         }
         if (!isToolLiveNow(key)) {
@@ -3688,7 +3755,15 @@
       setInterval(() => {
         if (state.gmail && state.gmail.includes('@')) refreshServerSubscription(false);
       }, 15000);
-    
-</script>
+
+    })();
+        // Silent background wake-up ping so Render starts waking immediately on app open (OMNI_WAKE_PING_INSTALLED)
+      (() => {
+        try {
+          const base = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
+          fetch(`${base}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
+        } catch (e) {}
+      })();
+    </script>
 </body>
 </html>
