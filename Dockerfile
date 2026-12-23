@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY omni_local_server.py .
 COPY omni_ai_premium.html .
+COPY admin_board.html .
 
 EXPOSE 8000
 

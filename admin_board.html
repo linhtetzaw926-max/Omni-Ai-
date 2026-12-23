@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Omni AI · Admin Control Board</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at 15% 10%, rgba(251,191,36,0.14), transparent 42%),
+                  radial-gradient(circle at 85% 90%, rgba(56,189,248,0.12), transparent 40%),
+                  #09090d;
+      color: #f8fafc;
+      font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+    }
+    .glass {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #fde68a 0%, #f59e0b 65%, #d97706 100%);
+      color: #111827;
+      font-weight: 800;
+    }
+    .inp {
+      background: rgba(0,0,0,0.45);
+      border: 1px solid rgba(255,255,255,0.16);
+      color: #fff;
+      outline: none;
+    }
+    .inp:focus { border-color: rgba(251,191,36,0.75); }
+  </style>
+</head>
+<body class="p-4 flex flex-col items-center">
+  <!-- LOGIN GATE -->
+  <div id="loginView" class="w-full max-w-sm mt-16 glass rounded-3xl p-6 flex flex-col gap-4">
+    <div class="flex items-center gap-3">
+      <div class="w-11 h-11 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-xl">👑</div>
+      <div>
+        <h1 class="text-lg font-extrabold text-white leading-tight">Omni AI Admin</h1>
+        <p class="text-[11px] text-amber-200/80">Control Board · Lite &amp; Pro Access</p>
+      </div>
+    </div>
+    <input id="adminPassInp" type="password" placeholder="Admin Passcode..." class="inp rounded-xl px-3.5 py-2.5 text-sm" />
+    <button id="loginBtn" type="button" class="btn-gold rounded-xl py-2.5 text-sm">ဝင်မည် (Login)</button>
+    <div id="loginErr" class="hidden text-xs text-rose-300 font-semibold text-center"></div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="dashView" class="hidden w-full max-w-2xl flex-col gap-4 pb-10">
+    <div class="flex items-center justify-between gap-2 pt-1">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-2xl bg-amber-400/20 border border-amber-300/40 flex items-center justify-center text-lg">👑</div>
+        <div>
+          <h1 class="text-base font-extrabold text-white leading-tight">Omni AI · Admin Board</h1>
+          <div class="text-[11px] text-emerald-300/90">Live Subscription Control</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button id="exportBtn" type="button" class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold glass text-amber-200">⬇ Backup</button>
+        <label class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold glass text-sky-200 cursor-pointer">
+          ⬆ Restore<input id="importInp" type="file" accept="application/json" class="hidden" />
+        </label>
+        <button id="logoutBtn" type="button" class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ထွက်</button>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="grid grid-cols-3 gap-2.5">
+      <div class="glass rounded-2xl p-3 text-center">
+        <div class="text-[10.5px] text-slate-300">Total Users</div>
+        <div id="stTotal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+      </div>
+      <div class="glass rounded-2xl p-3 text-center border-amber-300/30">
+        <div class="text-[10.5px] text-amber-200">Premium Pro</div>
+        <div id="stPro" class="text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+      </div>
+      <div class="glass rounded-2xl p-3 text-center border-emerald-300/30">
+        <div class="text-[10.5px] text-emerald-200">Premium Lite</div>
+        <div id="stLite" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</div>
+      </div>
+    </div>
+
+    <!-- ACTIVATE BY GMAIL -->
+    <div class="glass rounded-2xl p-4 flex flex-col gap-2.5 border-amber-300/25">
+      <div class="text-xs font-bold text-amber-200">Gmail ဖြင့် Prime / Pro တိုက်ရိုက်ထည့်ပေးရန်</div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+        <input id="actEmail" type="email" placeholder="customer@gmail.com" class="inp sm:col-span-2 rounded-xl px-3 py-2 text-xs" />
+        <input id="actDays" type="number" min="1" max="3650" value="30" class="inp rounded-xl px-3 py-2 text-xs" placeholder="Days (30)" />
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button id="btnActLite" type="button" class="rounded-xl py-2 text-xs font-bold bg-emerald-500/20 border border-emerald-300/40 text-emerald-100">Lite (1သိန်း)</button>
+        <button id="btnActPro" type="button" class="btn-gold rounded-xl py-2 text-xs">Pro (1သိန်းခွဲ)</button>
+        <button id="btnActFree" type="button" class="rounded-xl py-2 text-xs font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ပိတ်မည်</button>
+      </div>
+      <div id="actMsg" class="hidden text-[11px] font-semibold text-emerald-300"></div>
+    </div>
+
+    <!-- SEARCH & USER LIST -->
+    <div class="glass rounded-2xl p-3.5 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between gap-2">
+        <input id="searchInp" type="text" placeholder="Gmail သို့ LhzHnw_Omni... ရှာရန်" class="inp flex-1 rounded-xl px-3 py-1.5 text-xs" />
+        <button id="refreshBtn" type="button" class="rounded-xl px-3 py-1.5 text-xs font-bold glass text-amber-200">↻ Refresh</button>
+      </div>
+      <div id="userList" class="flex flex-col gap-2"></div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = 'omni_admin_token_v1';
+    let token = localStorage.getItem(TOKEN_KEY) || '';
+    let allUsers = [];
+
+    const api = async (path, opts = {}) => {
+      const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
+      if (token) headers['Authorization'] = 'Bearer ' + token;
+      const res = await fetch(path, Object.assign({}, opts, { headers }));
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || data.error || ('HTTP ' + res.status));
+      return data;
+    };
+
+    const fmtDate = (iso) => {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '—';
+      return d.toISOString().slice(0, 10);
+    };
+
+    const renderUsers = () => {
+      const q = (document.getElementById('searchInp').value || '').trim().toLowerCase();
+      const filtered = allUsers.filter(u =>
+        !q || String(u.email).toLowerCase().includes(q) || String(u.account_id).toLowerCase().includes(q)
+      );
+      document.getElementById('stTotal').textContent = allUsers.length;
+      document.getElementById('stPro').textContent = allUsers.filter(u => u.effective_plan === 'pro').length;
+      document.getElementById('stLite').textContent = allUsers.filter(u => u.effective_plan === 'lite').length;
+
+      const list = document.getElementById('userList');
+      if (!filtered.length) {
+        list.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">သုံးစွဲသူ မရှိသေးပါ</div>';
+        return;
+      }
+      list.innerHTML = filtered.map(u => {
+        const badge = u.effective_plan === 'pro'
+          ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-400/20 text-amber-200 border border-amber-300/40">PRO</span>'
+          : u.effective_plan === 'lite'
+            ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-200 border border-emerald-300/40">LITE</span>'
+            : '<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/10 text-slate-300">FREE</span>';
+        return `
+          <div class="rounded-xl p-2.5 bg-black/35 border border-white/10 flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">${u.email}</div>
+                <div class="text-[10.5px] text-amber-200/85">${u.account_id} · ကုန်မည့်ရက်: ${fmtDate(u.expires_at)} (${u.days_left || 0}d)</div>
+              </div>
+              ${badge}
+            </div>
+            <div class="grid grid-cols-3 gap-1.5">
+              <button type="button" data-set="${u.email}|lite" class="rounded-lg py-1 text-[10.5px] font-bold bg-emerald-500/20 border border-emerald-300/35 text-emerald-200">Lite 30d</button>
+              <button type="button" data-set="${u.email}|pro" class="rounded-lg py-1 text-[10.5px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-200">Pro 30d</button>
+              <button type="button" data-set="${u.email}|free" class="rounded-lg py-1 text-[10.5px] font-bold bg-rose-500/15 border border-rose-400/30 text-rose-200">Revoke</button>
+            </div>
+          </div>`;
+      }).join('');
+      list.querySelectorAll('[data-set]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const [email, plan] = btn.getAttribute('data-set').split('|');
+          await setPlan(email, plan, 30);
+        });
+      });
+    };
+
+    const loadUsers = async () => {
+      const data = await api('/api/admin/users');
+      allUsers = data.users || [];
+      renderUsers();
+    };
+
+    const setPlan = async (email, plan, days) => {
+      const msg = document.getElementById('actMsg');
+      try {
+        const res = await api('/api/admin/set-plan', {
+          method: 'POST',
+          body: JSON.stringify({ email, plan, days: Number(days) || 30 })
+        });
+        msg.classList.remove('hidden', 'text-rose-300');
+        msg.classList.add('text-emerald-300');
+        msg.textContent = `✓ ${res.user.email} (${res.user.account_id}) → ${res.user.effective_plan.toUpperCase()} (${res.user.days_left}d)`;
+        await loadUsers();
+      } catch (e) {
+        msg.classList.remove('hidden', 'text-emerald-300');
+        msg.classList.add('text-rose-300');
+        msg.textContent = '✗ ' + e.message;
+      }
+    };
+
+    const showDash = async () => {
+      document.getElementById('loginView').classList.add('hidden');
+      const dv = document.getElementById('dashView');
+      dv.classList.remove('hidden'); dv.classList.add('flex');
+      await loadUsers();
+    };
+
+    document.getElementById('loginBtn').addEventListener('click', async () => {
+      const err = document.getElementById('loginErr');
+      err.classList.add('hidden');
+      try {
+        const data = await api('/api/admin/login', {
+          method: 'POST',
+          body: JSON.stringify({ password: document.getElementById('adminPassInp').value })
+        });
+        token = data.token;
+        localStorage.setItem(TOKEN_KEY, token);
+        await showDash();
+      } catch (e) {
+        err.textContent = e.message;
+        err.classList.remove('hidden');
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      token = ''; localStorage.removeItem(TOKEN_KEY); location.reload();
+    });
+    document.getElementById('refreshBtn').addEventListener('click', () => loadUsers().catch(() => {}));
+    document.getElementById('searchInp').addEventListener('input', renderUsers);
+    document.getElementById('btnActLite').addEventListener('click', () => setPlan(document.getElementById('actEmail').value, 'lite', document.getElementById('actDays').value));
+    document.getElementById('btnActPro').addEventListener('click', () => setPlan(document.getElementById('actEmail').value, 'pro', document.getElementById('actDays').value));
+    document.getElementById('btnActFree').addEventListener('click', () => setPlan(document.getElementById('actEmail').value, 'free', 0));
+
+    document.getElementById('exportBtn').addEventListener('click', async () => {
+      const data = await api('/api/admin/export');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'OmniAI_Users_Backup.json';
+      a.click();
+    });
+    document.getElementById('importInp').addEventListener('change', async (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const txt = await f.text();
+      await api('/api/admin/import', { method: 'POST', body: txt });
+      await loadUsers();
+      e.target.value = '';
+    });
+
+    if (token) {
+      showDash().catch(() => { token = ''; localStorage.removeItem(TOKEN_KEY); });
+    }
+  </script>
+</body>
+</html>

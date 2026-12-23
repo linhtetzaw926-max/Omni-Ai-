@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="7.0.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="8.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -390,7 +390,7 @@ def serve_app():
     if app_file.exists():
         return FileResponse(app_file, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
     return JSONResponse({"status": "ok",
-        "version": "7.0.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
+        "version": "8.0.0", "message": "Place omni_ai_premium.html in the same folder and refresh http://127.0.0.1:8000/"})
 
 
 @app.get("/health")
@@ -724,3 +724,153 @@ async def tts_direct(req: TtsDirectRequest):
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")))
+
+
+# === Omni AI v8.0.0 · Server-Backed Admin Control Board & Subscription DB ===
+import json, secrets, datetime
+from fastapi import Header, HTTPException
+
+ADMIN_PASS = os.environ.get("ADMIN_PASS", "LhzHnw@2026")
+ADMIN_TOKENS: set = set()
+USERS_DB_PATH = Path(__file__).parent / "users_db.json"
+
+def _load_users_db() -> dict:
+    if USERS_DB_PATH.exists():
+        try:
+            d = json.loads(USERS_DB_PATH.read_text(encoding="utf-8"))
+            if isinstance(d, dict) and "users" in d:
+                return d
+        except Exception:
+            pass
+    return {"next_seq": 1, "users": {}}
+
+def _save_users_db(db: dict) -> None:
+    try:
+        USERS_DB_PATH.write_text(json.dumps(db, ensure_ascii=False, indent=2), encoding="utf-8")
+    except Exception:
+        pass
+
+def _enrich_user(u: dict) -> dict:
+    now = datetime.datetime.now(datetime.timezone.utc)
+    plan = str(u.get("plan") or "free").lower()
+    exp_str = u.get("expires_at") or ""
+    days_left = 0
+    eff = "free"
+    if plan in ("lite", "pro") and exp_str:
+        try:
+            exp_dt = datetime.datetime.fromisoformat(exp_str.replace("Z", "+00:00"))
+            diff = (exp_dt - now).total_seconds()
+            if diff > 0:
+                eff = plan
+                days_left = max(1, int((diff + 86399) // 86400))
+        except Exception:
+            pass
+    out = dict(u)
+    out["effective_plan"] = eff
+    out["days_left"] = days_left
+    return out
+
+def _require_admin(authorization: Optional[str]) -> None:
+    tok = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        tok = authorization[7:].strip()
+    if not tok or tok not in ADMIN_TOKENS:
+        raise HTTPException(status_code=401, detail="Admin login required")
+
+@app.get("/admin")
+def serve_admin_board():
+    admin_file = Path(__file__).parent / "admin_board.html"
+    if admin_file.exists():
+        return FileResponse(admin_file, media_type="text/html", headers={"Cache-Control": "no-store, no-cache, must-revalidate"})
+    return JSONResponse({"error": "admin_board.html not found"}, status_code=404)
+
+@app.post("/api/user/bind")
+def api_user_bind(payload: dict):
+    email = str(payload.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        raise HTTPException(status_code=400, detail="Valid Gmail required")
+    db = _load_users_db()
+    if email not in db["users"]:
+        seq = int(db.get("next_seq") or 1)
+        db["users"][email] = {
+            "email": email,
+            "account_id": f"LhzHnw_Omni{seq}",
+            "plan": "free",
+            "expires_at": "",
+            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        db["next_seq"] = seq + 1
+        _save_users_db(db)
+    return {"ok": True, "user": _enrich_user(db["users"][email])}
+
+@app.get("/api/user/status")
+def api_user_status(email: str = ""):
+    em = str(email or "").strip().lower()
+    if not em or "@" not in em:
+        return {"ok": False, "user": {"email": "", "account_id": "", "effective_plan": "free", "days_left": 0}}
+    db = _load_users_db()
+    u = db["users"].get(em)
+    if not u:
+        return {"ok": False, "user": {"email": em, "account_id": "", "effective_plan": "free", "days_left": 0}}
+    return {"ok": True, "user": _enrich_user(u)}
+
+@app.post("/api/admin/login")
+def api_admin_login(payload: dict):
+    pw = str(payload.get("password") or "")
+    if pw != ADMIN_PASS:
+        raise HTTPException(status_code=403, detail="Passcode မမှန်ပါ")
+    tok = secrets.token_hex(24)
+    ADMIN_TOKENS.add(tok)
+    return {"ok": True, "token": tok}
+
+@app.get("/api/admin/users")
+def api_admin_users(authorization: Optional[str] = Header(default=None)):
+    _require_admin(authorization)
+    db = _load_users_db()
+    users = [_enrich_user(u) for u in db["users"].values()]
+    users.sort(key=lambda x: x.get("created_at") or "", reverse=True)
+    return {"ok": True, "users": users, "next_seq": db.get("next_seq", 1)}
+
+@app.post("/api/admin/set-plan")
+def api_admin_set_plan(payload: dict, authorization: Optional[str] = Header(default=None)):
+    _require_admin(authorization)
+    raw = str(payload.get("email") or "").strip().lower()
+    plan = str(payload.get("plan") or "free").strip().lower()
+    days = max(0, min(3650, int(payload.get("days") or 30)))
+    if not raw or "@" not in raw:
+        raise HTTPException(status_code=400, detail="Valid Gmail required")
+    if plan not in ("free", "lite", "pro"):
+        raise HTTPException(status_code=400, detail="Invalid plan")
+    db = _load_users_db()
+    if raw not in db["users"]:
+        seq = int(db.get("next_seq") or 1)
+        db["users"][raw] = {
+            "email": raw,
+            "account_id": f"LhzHnw_Omni{seq}",
+            "plan": "free",
+            "expires_at": "",
+            "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        }
+        db["next_seq"] = seq + 1
+    u = db["users"][raw]
+    u["plan"] = plan
+    if plan == "free" or days <= 0:
+        u["expires_at"] = ""
+    else:
+        exp = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)
+        u["expires_at"] = exp.isoformat()
+    _save_users_db(db)
+    return {"ok": True, "user": _enrich_user(u)}
+
+@app.get("/api/admin/export")
+def api_admin_export(authorization: Optional[str] = Header(default=None)):
+    _require_admin(authorization)
+    return _load_users_db()
+
+@app.post("/api/admin/import")
+def api_admin_import(payload: dict, authorization: Optional[str] = Header(default=None)):
+    _require_admin(authorization)
+    if not isinstance(payload, dict) or "users" not in payload:
+        raise HTTPException(status_code=400, detail="Invalid backup JSON")
+    _save_users_db(payload)
+    return {"ok": True, "count": len(payload.get("users") or {})}

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v7.0.0</title>
+  <title>Omni AI — Movie Recap Studio · v8.0.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1456,7 +1456,7 @@
         showScreen('screen2View');
       };
       document.getElementById('brandHomeBtn').addEventListener('click', () => showScreen('screen1View'));
-      document.getElementById('openHeroRecapBtn').addEventListener('click', () => openBatch10hStudio());
+      document.getElementById('openHeroRecapBtn').addEventListener('click', () => { if (!checkToolAccess('recap_10h')) return; openBatch10hStudio('recap'); });
 
       // Tool cards on Screen 1
       document.querySelectorAll('[data-tool]').forEach(btn => {
@@ -2252,7 +2252,7 @@
                 if (hRes.ok) {
                   let hVer = '';
                   try { const hj = await hRes.json(); hVer = String(hj.version || ''); } catch (e) {}
-                  if (hVer && hVer !== '7.0.0') {
+                  if (hVer && hVer !== '8.0.0') {
                     showToast(`သတိ: Render ဆာဗာက v${hVer} ဟောင်းဖြစ်နေပါတယ် — Zip အသစ်တင်ပြီး Manual Deploy လုပ်ပေးပါ`, true);
                   }
                   setP(68, `Syncing ${localVoiceName} Neural Voice${hVer ? ' (v' + hVer + ')' : ''}...`, 4);
@@ -2516,6 +2516,62 @@
           state.accountId = assignSequentialOmniId(v);
           saveCreds();
           syncAccountIdUI();
+          refreshServerSubscription(true);
+
+      // === Omni AI v8.0.0 · Live Admin-Controlled Subscription Sync ===
+      const OMNI_API_BASE = (/onrender\.com$|127\.0\.0\.1$|localhost$/i.test(location.hostname)) ? location.origin : 'https://omni-ai-qzkt.onrender.com';
+      state.serverPlan = state.serverPlan || ''; // '', 'free', 'lite', 'pro'
+      state.serverDaysLeft = Number(state.serverDaysLeft || 0);
+
+      async function refreshServerSubscription(bindIfNeeded = false) {
+        if (!state.gmail || !state.gmail.includes('@')) return;
+        try {
+          const url = bindIfNeeded
+            ? `${OMNI_API_BASE}/api/user/bind`
+            : `${OMNI_API_BASE}/api/user/status?email=${encodeURIComponent(state.gmail)}`;
+          const res = await fetch(url, bindIfNeeded
+            ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: state.gmail }) }
+            : { method: 'GET' });
+          if (!res.ok) return;
+          const data = await res.json();
+          if (data && data.user) {
+            if (data.user.account_id) state.accountId = data.user.account_id;
+            const eff = String(data.user.effective_plan || 'free').toLowerCase();
+            state.serverPlan = eff;
+            state.serverDaysLeft = Number(data.user.days_left || 0);
+            if (eff === 'pro') state.planId = 'premium_pro';
+            else if (eff === 'lite') state.planId = 'premium_lite';
+            saveCreds();
+            if (typeof syncAccountIdUI === 'function') syncAccountIdUI();
+            const plEl = document.getElementById('menuPlanDisplay');
+            if (plEl) {
+              if (eff === 'pro') plEl.textContent = `Premium Pro (${state.serverDaysLeft} Days)`;
+              else if (eff === 'lite') plEl.textContent = `Premium Lite (${state.serverDaysLeft} Days)`;
+              else plEl.textContent = 'Free (Plan ဝယ်ယူရန်)';
+            }
+          }
+        } catch (e) {}
+      }
+
+      function checkToolAccess(toolName) {
+        // Owner can enforce strict plan locks once user binds Gmail
+        const eff = state.serverPlan || (state.planId === 'premium_pro' ? 'pro' : state.planId === 'premium_lite' ? 'lite' : 'free');
+        if (toolName === 'recap_10h' || toolName === 'dubbing_10h') {
+          if (eff !== 'pro') {
+            showToast('Movie recap 10 နာရီ / Dubbing 10 နာရီ အတွက် Premium Pro (150,000 Ks) လိုအပ်ပါသည်', true);
+            openPaymentCheckout('premium_pro');
+            return false;
+          }
+        } else if (eff === 'free') {
+          showToast('ဤခလုပ်ကို သုံးရန် Premium Lite သို့ Pro ဝယ်ယူပေးပါ', true);
+          openPaymentCheckout('premium_lite');
+          return false;
+        }
+        return true;
+      }
+
+      // Sync on load silently
+      setTimeout(() => refreshServerSubscription(true), 800);
         });
       }
       const gmPickBtn = document.getElementById('menuPickGmailBtn');
@@ -2926,95 +2982,393 @@
 
 
 
-      // === Omni AI Thumbnail Studio (Upload Image + Custom Title + 4 Cinema PNG Downloads) ===
+      // === Omni AI Pro Thumbnail Studio (RecapKit-Style: Photo OR Video 4-Frames + Ratio + 5 Designs + Sliders + Colors + JPG Download) ===
       function openThumbnailStudio() {
-        let thumbImg = null;
-        let thumbConfirmed = false;
-        let thumbTitle = '';
-        openModal('Thumbnail Studio · 4 ဒီဇိုင်းထုတ်ရန်', `
-          <div class="flex flex-col gap-2.5">
-            <label class="rounded-xl p-3 border border-dashed border-amber-300/40 bg-white/[0.04] text-center cursor-pointer hover:bg-white/[0.08]">
-              <input id="thumbFileInp" type="file" accept="image/*" class="hidden" />
-              <div id="thumbFileLbl" class="text-[12px] font-semibold text-amber-200">📷 ပုံထည့်ရန် နှိပ်ပါ (JPG / PNG)</div>
-            </label>
-            <input id="thumbTitleInp" type="text" placeholder="Thumbnail တွင် ထည့်မည့် ခေါင်းစဉ်/နာမည်..." class="api-input w-full rounded-xl px-3 py-2 text-[12.5px]" />
+        let activeImg = null;
+        let frames = [];
+        let videoObjUrl = '';
+        let videoEl = null;
+
+        const cfg = {
+          ratio: '16:9',
+          design: 'Cinematic',
+          zoom: 100,
+          posX: 50,
+          posY: 50,
+          brightness: 100,
+          contrast: 100,
+          headlineSize: 42,
+          frameThick: 6,
+          frameGlow: 10,
+          radius: 16,
+          headline: '',
+          highlight: '',
+          footer: 'Omni AI · Movie Recap',
+          font: '"Noto Sans Myanmar", "Padauk", "Inter", sans-serif',
+          align: 'center',
+          frameColor: '#fbbf24',
+          titleColor: '#ffffff',
+          highlightColor: '#fbbf24',
+          footerColor: '#e2e8f0',
+          strongFade: true,
+        };
+
+        const RATIO_MAP = {
+          '16:9': [1280, 720],
+          '3:4':  [960, 1280],
+          '9:16': [720, 1280],
+          '1:1':  [1080, 1080],
+        };
+        const FRAME_COLORS = ['#ef4444', '#fbbf24', '#22c55e', '#38bdf8', '#a855f7', '#ec4899', '#ffffff', '#f97316'];
+
+        openModal('Thumbnail Studio · Pro (JPG)', `
+          <div class="flex flex-col gap-2.5 max-h-[76vh] overflow-y-auto pr-1">
+            <!-- Source picker: Photo OR Video -->
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" id="thumbConfirmBtn" class="rounded-xl py-2.5 text-[12px] font-bold bg-white/10 border border-white/20 text-white">အတည်ပြု</button>
-              <button type="button" id="thumbGenBtn" class="btn-gold rounded-xl py-2.5 text-[12.5px] font-extrabold">Generate (4 ပုံ)</button>
+              <label class="rounded-xl p-2.5 border border-dashed border-amber-300/45 bg-white/[0.04] text-center cursor-pointer hover:bg-white/[0.08]">
+                <input id="thPhotoInp" type="file" accept="image/*" class="hidden" />
+                <div class="text-[11.5px] font-bold text-amber-200">📷 ပုံထည့်ရန်</div>
+              </label>
+              <label class="rounded-xl p-2.5 border border-dashed border-sky-300/45 bg-white/[0.04] text-center cursor-pointer hover:bg-white/[0.08]">
+                <input id="thVideoInp" type="file" accept="video/*" class="hidden" />
+                <div class="text-[11.5px] font-bold text-sky-200">🎬 ဗီဒီယို (4 Frame)</div>
+              </label>
             </div>
-            <div id="thumbResults" class="grid grid-cols-2 gap-2 pt-1"></div>
+
+            <!-- Auto-extracted 4 Video Frames -->
+            <div id="thFramesWrap" class="hidden flex-col gap-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-slate-300">Video Frame 4 ပုံ ရွေးချယ်ပါ</span>
+                <button type="button" id="thRefreshFrames" class="px-2.5 py-0.5 rounded-lg text-[10.5px] font-bold bg-white/10 border border-white/15 text-amber-200">↻ Refresh</button>
+              </div>
+              <div id="thFramesGrid" class="grid grid-cols-4 gap-1.5"></div>
+            </div>
+
+            <!-- Live Preview -->
+            <div class="rounded-2xl p-2 bg-black/50 border border-white/15 flex flex-col items-center gap-2">
+              <canvas id="thPreviewCanvas" class="w-full rounded-xl max-h-[240px] object-contain bg-black"></canvas>
+              <div class="flex items-center justify-between w-full px-1">
+                <span class="text-[10px] font-semibold text-slate-400">Live Preview</span>
+                <button type="button" id="thResetBtn" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-white/10 border border-white/15 text-slate-200">↺ Design Reset</button>
+              </div>
+            </div>
+
+            <!-- Ratio & Design -->
+            <div class="flex flex-col gap-1">
+              <span class="text-[11px] font-semibold text-slate-300">Ratio</span>
+              <div class="grid grid-cols-4 gap-1.5" id="thRatioRow">
+                ${['3:4','16:9','9:16','1:1'].map(r => `<button type="button" data-th-ratio="${r}" class="py-1.5 rounded-xl text-[11px] font-bold border ${r===cfg.ratio?'border-amber-300 bg-amber-400/20 text-amber-200':'border-white/15 bg-white/[0.05] text-slate-300'}">${r}</button>`).join('')}
+              </div>
+            </div>
+            <div class="flex flex-col gap-1">
+              <span class="text-[11px] font-semibold text-slate-300">Design 5 မျိုး</span>
+              <div class="grid grid-cols-5 gap-1" id="thDesignRow">
+                ${['Cinematic','Bold','Poster','Minimal','Neon'].map(d => `<button type="button" data-th-design="${d}" class="py-1.5 rounded-xl text-[10px] font-bold border ${d===cfg.design?'border-amber-300 bg-amber-400/20 text-amber-200':'border-white/15 bg-white/[0.05] text-slate-300'}">${d}</button>`).join('')}
+              </div>
+            </div>
+
+            <!-- Text Inputs -->
+            <div class="flex flex-col gap-1.5">
+              <input id="thHeadline" type="text" placeholder="မြန်မာ Headline (အကြီးစာသား)..." class="api-input w-full rounded-xl px-3 py-2 text-[12px]" />
+              <input id="thHighlight" type="text" placeholder="Highlight စာသား (အလယ်/အောက်)..." class="api-input w-full rounded-xl px-3 py-2 text-[12px]" />
+              <input id="thFooter" type="text" value="Omni AI · Movie Recap" placeholder="အောက်ခြေ စာတို (Footer)..." class="api-input w-full rounded-xl px-3 py-2 text-[12px]" />
+            </div>
+
+            <!-- Font & Align -->
+            <div class="grid grid-cols-2 gap-2">
+              <select id="thFontSel" class="api-input rounded-xl px-2 py-1.5 text-[11px]">
+                <option value='"Noto Sans Myanmar", "Padauk", "Inter", sans-serif'>Noto Myanmar</option>
+                <option value='"Padauk", "Noto Sans Myanmar", sans-serif'>Padauk Bold</option>
+                <option value='"Myanmar Text", "Noto Sans Myanmar", sans-serif'>Myanmar Text</option>
+                <option value='"Inter", "Noto Sans Myanmar", sans-serif'>Clean Modern</option>
+              </select>
+              <select id="thAlignSel" class="api-input rounded-xl px-2 py-1.5 text-[11px]">
+                <option value="center">Align: Center</option>
+                <option value="left">Align: Left</option>
+                <option value="right">Align: Right</option>
+              </select>
+            </div>
+
+            <!-- Frame & Text Colors -->
+            <div class="flex flex-col gap-1.5 rounded-xl p-2 bg-white/[0.04] border border-white/10">
+              <span class="text-[10.5px] font-semibold text-slate-300">Frame Color</span>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                ${FRAME_COLORS.map(col => `<button type="button" data-th-fcol="${col}" class="w-6 h-6 rounded-full border-2 ${col===cfg.frameColor?'border-white scale-110':'border-transparent'}" style="background:${col};"></button>`).join('')}
+              </div>
+              <div class="grid grid-cols-3 gap-2 pt-1 text-[10px] text-slate-300">
+                <label class="flex items-center justify-between gap-1 bg-black/30 rounded-lg px-2 py-1">Title <input id="thTitleCol" type="color" value="${cfg.titleColor}" class="w-5 h-5 bg-transparent border-0" /></label>
+                <label class="flex items-center justify-between gap-1 bg-black/30 rounded-lg px-2 py-1">High <input id="thHighCol" type="color" value="${cfg.highlightColor}" class="w-5 h-5 bg-transparent border-0" /></label>
+                <label class="flex items-center justify-between gap-1 bg-black/30 rounded-lg px-2 py-1">Foot <input id="thFootCol" type="color" value="${cfg.footerColor}" class="w-5 h-5 bg-transparent border-0" /></label>
+              </div>
+              <label class="flex items-center gap-2 text-[11px] text-slate-200 pt-0.5"><input id="thFadeChk" type="checkbox" checked /> Strong cinematic text fade</label>
+            </div>
+
+            <!-- Fine Sliders -->
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[10px] text-slate-300 rounded-xl p-2.5 bg-white/[0.04] border border-white/10">
+              <label>Zoom <span id="thLblZoom">100%</span><input id="thZoom" type="range" min="100" max="220" value="100" class="w-full accent-amber-400" /></label>
+              <label>Headline <span id="thLblHsz">42</span><input id="thHsz" type="range" min="24" max="88" value="42" class="w-full accent-amber-400" /></label>
+              <label>Pos X <span id="thLblX">50</span><input id="thPosX" type="range" min="0" max="100" value="50" class="w-full accent-amber-400" /></label>
+              <label>Pos Y <span id="thLblY">50</span><input id="thPosY" type="range" min="0" max="100" value="50" class="w-full accent-amber-400" /></label>
+              <label>Bright <span id="thLblBr">100%</span><input id="thBr" type="range" min="50" max="160" value="100" class="w-full accent-amber-400" /></label>
+              <label>Contrast <span id="thLblCt">100%</span><input id="thCt" type="range" min="60" max="170" value="100" class="w-full accent-amber-400" /></label>
+              <label>Border <span id="thLblBd">6</span><input id="thBd" type="range" min="0" max="22" value="6" class="w-full accent-amber-400" /></label>
+              <label>Glow <span id="thLblGl">10</span><input id="thGl" type="range" min="0" max="40" value="10" class="w-full accent-amber-400" /></label>
+              <label class="col-span-2">Roundness <span id="thLblRd">16</span><input id="thRd" type="range" min="0" max="64" value="16" class="w-full accent-amber-400" /></label>
+            </div>
+
+            <button type="button" id="thDownloadBtn" class="btn-gold rounded-xl py-3 text-[13px] font-extrabold w-full shadow-lg">⬇ Thumbnail JPG Download</button>
           </div>
         `);
-        document.getElementById('thumbFileInp').addEventListener('change', (e) => {
+
+        const canvas = document.getElementById('thPreviewCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function drawRoundRect(c, x, y, w, h, r) {
+          r = Math.min(r, w / 2, h / 2);
+          c.beginPath();
+          c.moveTo(x + r, y);
+          c.arcTo(x + w, y, x + w, y + h, r);
+          c.arcTo(x + w, y + h, x, y + h, r);
+          c.arcTo(x, y + h, x, y, r);
+          c.arcTo(x, y, x + w, y, r);
+          c.closePath();
+        }
+
+        function renderThumb() {
+          const [W, H] = RATIO_MAP[cfg.ratio] || [1280, 720];
+          canvas.width = W;
+          canvas.height = H;
+          ctx.clearRect(0, 0, W, H);
+          ctx.fillStyle = '#09090d';
+          ctx.fillRect(0, 0, W, H);
+
+          const pad = Math.max(0, cfg.frameThick);
+          const rad = cfg.radius;
+          ctx.save();
+          drawRoundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, rad);
+          ctx.clip();
+
+          if (activeImg) {
+            const scaleBase = Math.max((W - pad * 2) / activeImg.width, (H - pad * 2) / activeImg.height);
+            const scale = scaleBase * (cfg.zoom / 100);
+            const dw = activeImg.width * scale;
+            const dh = activeImg.height * scale;
+            const ox = pad + ((W - pad * 2) - dw) * (cfg.posX / 100);
+            const oy = pad + ((H - pad * 2) - dh) * (cfg.posY / 100);
+            ctx.filter = `brightness(${cfg.brightness}%) contrast(${cfg.contrast}%)`;
+            ctx.drawImage(activeImg, ox, oy, dw, dh);
+            ctx.filter = 'none';
+          } else {
+            const bg = ctx.createLinearGradient(0, 0, W, H);
+            bg.addColorStop(0, '#1e1b4b'); bg.addColorStop(1, '#09090d');
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+            ctx.fillStyle = 'rgba(255,255,255,0.35)';
+            ctx.font = `bold 36px "Inter", "Noto Sans Myanmar", sans-serif`;
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText('ပုံ (သို့) ဗီဒီယို ထည့်ပေးပါ', W / 2, H / 2);
+          }
+
+          // Design style overlays
+          if (cfg.strongFade || cfg.design === 'Cinematic' || cfg.design === 'Poster') {
+            const gTop = ctx.createLinearGradient(0, 0, 0, H * 0.42);
+            gTop.addColorStop(0, cfg.design === 'Bold' ? 'rgba(0,0,0,0.88)' : 'rgba(0,0,0,0.72)');
+            gTop.addColorStop(1, 'rgba(0,0,0,0)');
+            ctx.fillStyle = gTop; ctx.fillRect(0, 0, W, H * 0.42);
+
+            const gBot = ctx.createLinearGradient(0, H * 0.55, 0, H);
+            gBot.addColorStop(0, 'rgba(0,0,0,0)');
+            gBot.addColorStop(1, 'rgba(0,0,0,0.85)');
+            ctx.fillStyle = gBot; ctx.fillRect(0, H * 0.55, W, H * 0.45);
+          }
+          if (cfg.design === 'Neon') {
+            ctx.fillStyle = 'rgba(14,165,233,0.12)';
+            ctx.fillRect(0, 0, W, H);
+          }
+
+          // Text drawing helpers
+          const tx = cfg.align === 'left' ? pad + 52 : cfg.align === 'right' ? W - pad - 52 : W / 2;
+          ctx.textAlign = cfg.align;
+          ctx.textBaseline = 'top';
+          const hFontPx = Math.round(cfg.headlineSize * (W / 720));
+
+          if (cfg.headline) {
+            ctx.font = `bold ${hFontPx}px ${cfg.font}`;
+            ctx.shadowColor = cfg.design === 'Neon' ? cfg.frameColor : 'rgba(0,0,0,0.92)';
+            ctx.shadowBlur = cfg.design === 'Neon' ? 28 : 14;
+            ctx.fillStyle = cfg.titleColor;
+            ctx.fillText(cfg.headline, tx, pad + 38, W - pad * 2 - 84);
+            ctx.shadowBlur = 0;
+          }
+          if (cfg.highlight) {
+            const hlPx = Math.round(hFontPx * 0.68);
+            ctx.font = `bold ${hlPx}px ${cfg.font}`;
+            ctx.fillStyle = cfg.highlightColor;
+            ctx.shadowColor = 'rgba(0,0,0,0.92)';
+            ctx.shadowBlur = 12;
+            ctx.fillText(cfg.highlight, tx, pad + 48 + hFontPx * 1.15, W - pad * 2 - 84);
+            ctx.shadowBlur = 0;
+          }
+          if (cfg.footer) {
+            ctx.font = `bold ${Math.round(28 * (W / 1080))}px ${cfg.font}`;
+            ctx.fillStyle = cfg.footerColor;
+            ctx.textBaseline = 'bottom';
+            ctx.shadowColor = 'rgba(0,0,0,0.85)';
+            ctx.shadowBlur = 8;
+            ctx.fillText(cfg.footer, tx, H - pad - 28, W - pad * 2 - 84);
+            ctx.shadowBlur = 0;
+          }
+          ctx.restore();
+
+          // Outer glow frame border
+          if (cfg.frameThick > 0) {
+            ctx.save();
+            ctx.strokeStyle = cfg.frameColor;
+            ctx.lineWidth = cfg.frameThick * 2;
+            ctx.shadowColor = cfg.frameColor;
+            ctx.shadowBlur = cfg.frameGlow * 2;
+            drawRoundRect(ctx, pad, pad, W - pad * 2, H - pad * 2, rad);
+            ctx.stroke();
+            ctx.restore();
+          }
+        }
+
+        async function extract4Frames(randomize = false) {
+          if (!videoEl || !videoEl.duration) return;
+          const dur = videoEl.duration;
+          const spots = randomize
+            ? [0.08 + Math.random() * 0.14, 0.28 + Math.random() * 0.14, 0.52 + Math.random() * 0.14, 0.74 + Math.random() * 0.16]
+            : [0.12, 0.36, 0.60, 0.84];
+          frames = [];
+          const grid = document.getElementById('thFramesGrid');
+          grid.innerHTML = '';
+          const tmpC = document.createElement('canvas');
+          const tCtx = tmpC.getContext('2d');
+          for (let i = 0; i < spots.length; i++) {
+            const t = Math.max(0.1, Math.min(dur - 0.1, dur * spots[i]));
+            await new Promise(res => {
+              const done = () => { videoEl.removeEventListener('seeked', done); res(); };
+              videoEl.addEventListener('seeked', done);
+              videoEl.currentTime = t;
+              setTimeout(done, 500);
+            });
+            tmpC.width = videoEl.videoWidth || 640;
+            tmpC.height = videoEl.videoHeight || 360;
+            tCtx.drawImage(videoEl, 0, 0, tmpC.width, tmpC.height);
+            const url = tmpC.toDataURL('image/jpeg', 0.85);
+            const img = new Image();
+            await new Promise(r => { img.onload = r; img.src = url; });
+            frames.push({ url, img });
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `rounded-lg overflow-hidden border-2 ${i === 0 ? 'border-amber-300' : 'border-white/15'}`;
+            btn.innerHTML = `<img src="${url}" class="w-full aspect-video object-cover" />`;
+            btn.addEventListener('click', () => {
+              activeImg = img;
+              grid.querySelectorAll('button').forEach(b => b.className = 'rounded-lg overflow-hidden border-2 border-white/15');
+              btn.className = 'rounded-lg overflow-hidden border-2 border-amber-300';
+              renderThumb();
+            });
+            grid.appendChild(btn);
+          }
+          if (frames[0]) { activeImg = frames[0].img; renderThumb(); }
+        }
+
+        document.getElementById('thPhotoInp').addEventListener('change', (e) => {
           const f = e.target.files && e.target.files[0];
           if (!f) return;
           const img = new Image();
-          img.onload = () => {
-            thumbImg = img;
-            document.getElementById('thumbFileLbl').textContent = '✓ ' + f.name;
-          };
+          img.onload = () => { activeImg = img; document.getElementById('thFramesWrap').classList.add('hidden'); renderThumb(); };
           img.src = URL.createObjectURL(f);
         });
-        document.getElementById('thumbConfirmBtn').addEventListener('click', () => {
-          thumbTitle = (document.getElementById('thumbTitleInp').value || '').trim();
-          if (!thumbImg) { showToast('ပုံအရင် ထည့်ပေးပါ', true); return; }
-          if (!thumbTitle) { showToast('စာသား/ခေါင်းစဉ် အရင်ရိုက်ထည့်ပေးပါ', true); return; }
-          thumbConfirmed = true;
-          document.getElementById('thumbConfirmBtn').textContent = 'အတည်ပြုပြီး ✓';
-          document.getElementById('thumbConfirmBtn').className = 'rounded-xl py-2.5 text-[12px] font-bold bg-emerald-500/25 border border-emerald-300/45 text-emerald-100';
+        document.getElementById('thVideoInp').addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          if (videoObjUrl) { try { URL.revokeObjectURL(videoObjUrl); } catch (err) {} }
+          videoObjUrl = URL.createObjectURL(f);
+          videoEl = document.createElement('video');
+          videoEl.muted = true;
+          videoEl.playsInline = true;
+          videoEl.src = videoObjUrl;
+          videoEl.onloadedmetadata = () => {
+            const fw = document.getElementById('thFramesWrap');
+            fw.classList.remove('hidden'); fw.classList.add('flex');
+            extract4Frames(false);
+          };
         });
-        document.getElementById('thumbGenBtn').addEventListener('click', () => {
-          if (!thumbConfirmed) {
-            thumbTitle = (document.getElementById('thumbTitleInp').value || '').trim();
-            if (!thumbImg) { showToast('ပုံအရင် ထည့်ပေးပါ', true); return; }
-            if (!thumbTitle) { showToast('စာသား/ခေါင်းစဉ် အရင်ရိုက်ထည့်ပေးပါ', true); return; }
-            thumbConfirmed = true;
-          }
-          const styles = [
-            { name: 'Gold Cinema', grad: 'rgba(12,10,6,0.88)', accent: '#fbbf24', text: '#fff7ed', badge: 'RECAP' },
-            { name: 'Red Action',  grad: 'rgba(69,10,10,0.88)', accent: '#ef4444', text: '#ffffff', badge: 'HOT' },
-            { name: 'Neon Drama',  grad: 'rgba(15,23,42,0.88)', accent: '#38bdf8', text: '#f0f9ff', badge: 'FULL' },
-            { name: 'Clean Dark',  grad: 'rgba(0,0,0,0.82)',    accent: '#ffffff', text: '#ffffff', badge: 'NEW' },
-          ];
-          const resEl = document.getElementById('thumbResults');
-          resEl.innerHTML = '';
-          styles.forEach((st, idx) => {
-            const c = document.createElement('canvas');
-            c.width = 1280; c.height = 720;
-            const ctx = c.getContext('2d');
-            const scale = Math.max(1280 / thumbImg.width, 720 / thumbImg.height);
-            const dw = thumbImg.width * scale, dh = thumbImg.height * scale;
-            ctx.drawImage(thumbImg, (1280 - dw) / 2, (720 - dh) / 2, dw, dh);
-            const g = ctx.createLinearGradient(0, 320, 0, 720);
-            g.addColorStop(0, 'rgba(0,0,0,0)');
-            g.addColorStop(1, st.grad);
-            ctx.fillStyle = g;
-            ctx.fillRect(0, 300, 1280, 420);
-            ctx.strokeStyle = st.accent;
-            ctx.lineWidth = 10;
-            ctx.strokeRect(5, 5, 1270, 710);
-            ctx.fillStyle = st.accent;
-            ctx.fillRect(42, 38, 170, 56);
-            ctx.fillStyle = (st.accent === '#ffffff' || st.accent === '#fbbf24') ? '#111827' : '#ffffff';
-            ctx.font = 'bold 30px "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(st.badge, 127, 66);
-            ctx.fillStyle = st.text;
-            ctx.font = 'bold 74px "Noto Sans Myanmar", "Inter", sans-serif';
-            ctx.textAlign = 'center';
-            ctx.shadowColor = 'rgba(0,0,0,0.9)';
-            ctx.shadowBlur = 18;
-            ctx.fillText(thumbTitle, 640, 600, 1160);
-            ctx.shadowBlur = 0;
+        document.getElementById('thRefreshFrames').addEventListener('click', () => extract4Frames(true));
 
-            const url = c.toDataURL('image/png');
-            const card = document.createElement('div');
-            card.className = 'rounded-xl p-1.5 bg-black/40 border border-white/15 flex flex-col gap-1.5';
-            card.innerHTML = `<img src="${url}" class="w-full rounded-lg aspect-video object-cover" /><a href="${url}" download="OmniAI_Thumb_${idx + 1}.png" class="rounded-lg py-1 text-[10.5px] font-bold text-center bg-amber-400/20 border border-amber-300/35 text-amber-200">Download PNG</a>`;
-            resEl.appendChild(card);
+        document.querySelectorAll('[data-th-ratio]').forEach(b => b.addEventListener('click', () => {
+          cfg.ratio = b.getAttribute('data-th-ratio');
+          document.querySelectorAll('[data-th-ratio]').forEach(x => x.className = `py-1.5 rounded-xl text-[11px] font-bold border ${x.getAttribute('data-th-ratio')===cfg.ratio?'border-amber-300 bg-amber-400/20 text-amber-200':'border-white/15 bg-white/[0.05] text-slate-300'}`);
+          renderThumb();
+        }));
+        document.querySelectorAll('[data-th-design]').forEach(b => b.addEventListener('click', () => {
+          cfg.design = b.getAttribute('data-th-design');
+          document.querySelectorAll('[data-th-design]').forEach(x => x.className = `py-1.5 rounded-xl text-[10px] font-bold border ${x.getAttribute('data-th-design')===cfg.design?'border-amber-300 bg-amber-400/20 text-amber-200':'border-white/15 bg-white/[0.05] text-slate-300'}`);
+          renderThumb();
+        }));
+        document.querySelectorAll('[data-th-fcol]').forEach(b => b.addEventListener('click', () => {
+          cfg.frameColor = b.getAttribute('data-th-fcol');
+          document.querySelectorAll('[data-th-fcol]').forEach(x => x.className = `w-6 h-6 rounded-full border-2 ${x.getAttribute('data-th-fcol')===cfg.frameColor?'border-white scale-110':'border-transparent'}`);
+          renderThumb();
+        }));
+
+        const bindVal = (id, key, lblId, suffix = '') => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            cfg[key] = e.target.type === 'range' ? Number(e.target.value) : e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+            if (lblId) document.getElementById(lblId).textContent = cfg[key] + suffix;
+            renderThumb();
           });
+        };
+        bindVal('thHeadline', 'headline');
+        bindVal('thHighlight', 'highlight');
+        bindVal('thFooter', 'footer');
+        bindVal('thFontSel', 'font');
+        bindVal('thAlignSel', 'align');
+        bindVal('thTitleCol', 'titleColor');
+        bindVal('thHighCol', 'highlightColor');
+        bindVal('thFootCol', 'footerColor');
+        bindVal('thFadeChk', 'strongFade');
+        bindVal('thZoom', 'zoom', 'thLblZoom', '%');
+        bindVal('thHsz', 'headlineSize', 'thLblHsz');
+        bindVal('thPosX', 'posX', 'thLblX');
+        bindVal('thPosY', 'posY', 'thLblY');
+        bindVal('thBr', 'brightness', 'thLblBr', '%');
+        bindVal('thCt', 'contrast', 'thLblCt', '%');
+        bindVal('thBd', 'frameThick', 'thLblBd');
+        bindVal('thGl', 'frameGlow', 'thLblGl');
+        bindVal('thRd', 'radius', 'thLblRd');
+
+        document.getElementById('thResetBtn').addEventListener('click', () => {
+          cfg.zoom = 100; cfg.posX = 50; cfg.posY = 50; cfg.brightness = 100; cfg.contrast = 100;
+          cfg.headlineSize = 42; cfg.frameThick = 6; cfg.frameGlow = 10; cfg.radius = 16;
+          ['thZoom','thPosX','thPosY','thBr','thCt','thHsz','thBd','thGl','thRd'].forEach((id, idx) => {
+            const vals = [100,50,50,100,100,42,6,10,16];
+            document.getElementById(id).value = vals[idx];
+          });
+          document.getElementById('thLblZoom').textContent = '100%';
+          document.getElementById('thLblHsz').textContent = '42';
+          document.getElementById('thLblX').textContent = '50';
+          document.getElementById('thLblY').textContent = '50';
+          document.getElementById('thLblBr').textContent = '100%';
+          document.getElementById('thLblCt').textContent = '100%';
+          document.getElementById('thLblBd').textContent = '6';
+          document.getElementById('thLblGl').textContent = '10';
+          document.getElementById('thLblRd').textContent = '16';
+          renderThumb();
         });
+
+        document.getElementById('thDownloadBtn').addEventListener('click', () => {
+          const url = canvas.toDataURL('image/jpeg', 0.94);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `OmniAI_Thumbnail_${cfg.ratio.replace(':','x')}.jpg`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+        });
+
+        renderThumb();
       }
 
       // === Movie Recap 10 Hours — Smart 5-Min Batch Studio (1h to 10h, Zero Mid-Sentence Cuts, Resume Tracker) ===
