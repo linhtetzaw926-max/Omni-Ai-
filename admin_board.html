@@ -9,7 +9,7 @@
     @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Myanmar:wght@400;500;600;700;800&display=swap');
     body {
       font-family: 'Noto Sans Myanmar', system-ui, sans-serif;
-      background: radial-gradient(circle at top right, rgba(245, 196, 81, 0.14), transparent 40%),
+      background: radial-gradient(circle at top right, rgba(245, 196, 81, 0.12), transparent 40%),
                   radial-gradient(circle at bottom left, rgba(16, 185, 129, 0.08), transparent 45%),
                   #090a0d;
       color: #f4f1ea;
@@ -25,7 +25,6 @@
       color: #161209;
       font-weight: 800;
     }
-    .btn-gold:hover { filter: brightness(1.06); }
     .inp {
       background: rgba(0, 0, 0, 0.35);
       border: 1px solid rgba(255, 255, 255, 0.14);
@@ -33,6 +32,16 @@
       outline: none;
     }
     .inp:focus { border-color: rgba(245, 196, 81, 0.65); }
+    .tog-on {
+      background: rgba(16, 185, 129, 0.24);
+      border: 1px solid rgba(52, 211, 153, 0.72);
+      color: #d1fae5;
+    }
+    .tog-off {
+      background: rgba(244, 63, 94, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.55);
+      color: #ffe4e6;
+    }
   </style>
 </head>
 <body class="p-4 sm:p-6">
@@ -41,7 +50,7 @@
       <div class="w-11 h-11 rounded-2xl btn-gold flex items-center justify-center text-lg shadow">👑</div>
       <div>
         <h1 class="text-lg font-extrabold text-white leading-tight">Omni AI Admin</h1>
-        <p class="text-xs text-amber-200/80">Per-Tool Subscription Control Board</p>
+        <p class="text-xs text-amber-200/80">Simple Live ON/OFF Control</p>
       </div>
     </div>
     <input id="adminPassInp" type="password" placeholder="Admin Passcode..." class="inp rounded-xl px-3.5 py-2.5 text-sm" />
@@ -50,12 +59,13 @@
   </div>
 
   <div id="dashBox" class="hidden max-w-4xl mx-auto flex flex-col gap-4">
+    <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-2xl btn-gold flex items-center justify-center text-base">👑</div>
         <div>
           <h1 class="text-base font-extrabold text-white leading-tight">Omni AI · Admin Board</h1>
-          <p class="text-[11px] text-emerald-300/90">Live Per-Tool Control · Thumbnail Free</p>
+          <p id="subLine" class="text-[11px] text-emerald-300/90">Live Users: 0 · Thumbnail Free</p>
         </div>
       </div>
       <div class="flex items-center gap-2">
@@ -64,79 +74,194 @@
           ⬆ Restore
           <input id="importInp" type="file" accept="application/json" class="hidden" />
         </label>
-        <button id="logoutBtn" type="button" class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ထွက်</button>
+        <button id="logoutBtn" type="button" class="rounded-xl px-2.5 py-1.5 text-[11px] font-bold tog-off">ထွက်</button>
       </div>
     </div>
 
-    <!-- Stats -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
-      <div class="glass rounded-2xl p-3 text-center">
-        <div class="text-[10.5px] text-slate-300/80">Total Users</div>
-        <div id="stTotal" class="text-xl font-extrabold text-white mt-0.5">0</div>
+    <!-- Top Control Box: Gmail + Days + Simple Red/Green ON/OFF Toggles -->
+    <div class="glass rounded-2xl p-4 flex flex-col gap-3 border border-amber-300/25">
+      <div class="flex items-center justify-between gap-2">
+        <div class="text-xs font-bold text-amber-200">Gmail နှင့် ရက်သတ်မှတ်ပြီး ခလုတ် ဖွင့် / ပိတ် ရန်</div>
+        <div id="selectedIdBadge" class="text-[10.5px] font-bold text-slate-300/85"></div>
       </div>
-      <div class="glass rounded-2xl p-3 text-center border border-amber-300/30">
-        <div class="text-[10.5px] text-amber-200/90">Recap to Recap</div>
-        <div id="stRecap" class="text-xl font-extrabold text-amber-300 mt-0.5">0</div>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+        <input id="actEmail" type="email" placeholder="customer@gmail.com" class="inp sm:col-span-3 rounded-xl px-3.5 py-2.5 text-xs" />
+        <div class="flex items-center gap-1.5">
+          <input id="actDays" type="number" min="1" max="3650" value="30" class="inp w-full rounded-xl px-3 py-2.5 text-xs text-center font-bold" />
+          <span class="text-[11px] text-amber-200 font-bold shrink-0">ရက်</span>
+        </div>
       </div>
-      <div class="glass rounded-2xl p-3 text-center border border-sky-300/25">
-        <div class="text-[10.5px] text-sky-200/90">Dubbing 10h</div>
-        <div id="stDub" class="text-xl font-extrabold text-sky-300 mt-0.5">0</div>
-      </div>
-      <div class="glass rounded-2xl p-3 text-center border border-emerald-300/25">
-        <div class="text-[10.5px] text-emerald-200/90">Subtitles</div>
-        <div id="stSub" class="text-xl font-extrabold text-emerald-300 mt-0.5">0</div>
-      </div>
-      <div class="glass rounded-2xl p-3 text-center border border-violet-300/25">
-        <div class="text-[10.5px] text-violet-200/90">Text to Speech</div>
-        <div id="stTts" class="text-xl font-extrabold text-violet-300 mt-0.5">0</div>
-      </div>
-    </div>
 
-    <!-- Add / Activate Tool by Gmail -->
-    <div class="glass rounded-2xl p-4 flex flex-col gap-2.5 border border-amber-300/25">
-      <div class="text-xs font-bold text-amber-200">Gmail ဖြင့် ခလုတ်တစ်ခုချင်း (သို့) အကုန် ထည့်ပေးရန်</div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <input id="actEmail" type="email" placeholder="customer@gmail.com" class="inp sm:col-span-2 rounded-xl px-3 py-2 text-xs" />
-        <input id="actDays" type="number" min="1" max="3650" value="30" class="inp rounded-xl px-3 py-2 text-xs" placeholder="Days (30)" />
+      <!-- Simple Red / Green ON-OFF buttons (NO prices) -->
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+        <button data-top-tool="recap_10h" type="button" class="rounded-xl py-2.5 px-2 text-[11.5px] font-bold tog-off flex flex-col items-center gap-0.5 transition">
+          <span>Recap 10h</span>
+          <span class="st text-[10px] opacity-90">OFF</span>
+        </button>
+        <button data-top-tool="recap_30m" type="button" class="rounded-xl py-2.5 px-2 text-[11.5px] font-bold tog-off flex flex-col items-center gap-0.5 transition">
+          <span>Recap 30m</span>
+          <span class="st text-[10px] opacity-90">OFF</span>
+        </button>
+        <button data-top-tool="dubbing" type="button" class="rounded-xl py-2.5 px-2 text-[11.5px] font-bold tog-off flex flex-col items-center gap-0.5 transition">
+          <span>Dubbing 10h</span>
+          <span class="st text-[10px] opacity-90">OFF</span>
+        </button>
+        <button data-top-tool="subtitles" type="button" class="rounded-xl py-2.5 px-2 text-[11.5px] font-bold tog-off flex flex-col items-center gap-0.5 transition">
+          <span>Subtitles</span>
+          <span class="st text-[10px] opacity-90">OFF</span>
+        </button>
+        <button data-top-tool="tts" type="button" class="rounded-xl py-2.5 px-2 text-[11.5px] font-bold tog-off flex flex-col items-center gap-0.5 transition">
+          <span>Text to Speech</span>
+          <span class="st text-[10px] opacity-90">OFF</span>
+        </button>
       </div>
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-        <button data-act-tool="recap" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-100">Recap (50,000 / ฿400)</button>
-        <button data-act-tool="dubbing" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-sky-500/20 border border-sky-300/40 text-sky-100">Dubbing (50,000 / ฿400)</button>
-        <button data-act-tool="subtitles" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-emerald-500/20 border border-emerald-300/40 text-emerald-100">Subtitles (29,000 / ฿289)</button>
-        <button data-act-tool="tts" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-violet-500/20 border border-violet-300/40 text-violet-100">TTS (25,000 / ฿220)</button>
-        <button data-act-tool="all" type="button" class="btn-gold rounded-xl py-2 px-2 text-[11px]">All 4 ဖွင့်မည်</button>
-        <button data-act-tool="revoke_all" type="button" class="rounded-xl py-2 px-2 text-[11px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">ပိတ်မည် (All)</button>
+
+      <div class="grid grid-cols-2 gap-2">
+        <button id="btnAllOn" type="button" class="rounded-xl py-2 text-xs font-extrabold tog-on">အကုန်ဖွင့်မည် (All ON)</button>
+        <button id="btnAllOff" type="button" class="rounded-xl py-2 text-xs font-extrabold tog-off">အကုန်ပိတ်မည် (All OFF)</button>
       </div>
+
       <div id="actMsg" class="hidden text-[11px] rounded-xl px-3 py-1.5"></div>
     </div>
 
-    <!-- Search + List -->
+    <!-- Bottom Connected Gmails List (Click any Gmail -> fills top box) -->
     <div class="glass rounded-2xl p-4 flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
-        <input id="searchInp" type="text" placeholder="Gmail သို့ LhzHnw_Omni... ရှာရန်" class="inp flex-1 rounded-xl px-3 py-1.5 text-xs" />
-        <button id="refreshBtn" type="button" class="rounded-xl px-3 py-1.5 text-xs font-bold glass text-amber-200">↻ Refresh</button>
+        <input id="searchInp" type="text" placeholder="Gmail သို့ Lhz_Huw OmniAi ရှာရန်..." class="inp flex-1 rounded-xl px-3 py-2 text-xs" />
+        <button id="refreshBtn" type="button" class="rounded-xl px-3 py-2 text-xs font-bold glass text-amber-200">↻ Refresh</button>
       </div>
-      <div id="userList" class="flex flex-col gap-2.5 max-h-[55vh] overflow-y-auto pr-1"></div>
+      <div id="userList" class="flex flex-col gap-2 max-h-[55vh] overflow-y-auto pr-1"></div>
     </div>
   </div>
 
   <script>
-    const TOKEN_KEY = 'omni_admin_token_v9';
+    const TOKEN_KEY = 'omni_admin_token_v10';
     let token = sessionStorage.getItem(TOKEN_KEY) || '';
     let allUsers = [];
+    let serverOffsetMs = 0; // server_now - client_now
 
     const TOOL_META = [
-      { key: 'recap', label: 'Recap', color: 'amber' },
-      { key: 'dubbing', label: 'Dub', color: 'sky' },
-      { key: 'subtitles', label: 'Sub', color: 'emerald' },
-      { key: 'tts', label: 'TTS', color: 'violet' },
+      { key: 'recap_10h', label: 'Recap 10h' },
+      { key: 'recap_30m', label: 'Recap 30m' },
+      { key: 'dubbing', label: 'Dubbing 10h' },
+      { key: 'subtitles', label: 'Subtitles' },
+      { key: 'tts', label: 'TTS' },
     ];
 
     const $ = id => document.getElementById(id);
+
     function showActMsg(text, isErr = false) {
       const el = $('actMsg');
       el.textContent = text;
       el.className = `text-[11px] rounded-xl px-3 py-1.5 border ${isErr ? 'bg-rose-500/15 border-rose-400/35 text-rose-200' : 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'}`;
+    }
+
+    function fmtCountdown(expIso) {
+      if (!expIso) return '';
+      const ms = new Date(expIso).getTime() - (Date.now() + serverOffsetMs);
+      if (!Number.isFinite(ms) || ms <= 0) return '';
+      const totalSec = Math.floor(ms / 1000);
+      const d = Math.floor(totalSec / 86400);
+      const h = Math.floor((totalSec % 86400) / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      const pad = n => String(n).padStart(2, '0');
+      return `${d}d ${pad(h)}h ${pad(m)}m ${pad(s)}s`;
+    }
+
+    function isToolActiveNow(info) {
+      if (!info || !info.expires_at) return false;
+      return (new Date(info.expires_at).getTime() - (Date.now() + serverOffsetMs)) > 0;
+    }
+
+    function syncTopToggles() {
+      const em = ($('actEmail').value || '').trim().toLowerCase();
+      const user = allUsers.find(u => (u.email || '').toLowerCase() === em);
+      $('selectedIdBadge').textContent = user ? (user.account_id || '') : '';
+      document.querySelectorAll('[data-top-tool]').forEach(btn => {
+        const tk = btn.getAttribute('data-top-tool');
+        const info = user?.effective_tools?.[tk];
+        const on = isToolActiveNow(info);
+        btn.classList.remove('tog-on', 'tog-off');
+        btn.classList.add(on ? 'tog-on' : 'tog-off');
+        const st = btn.querySelector('.st');
+        if (st) st.textContent = on ? `ON · ${fmtCountdown(info.expires_at)}` : 'OFF';
+      });
+    }
+
+    function renderUsers() {
+      const q = ($('searchInp').value || '').trim().toLowerCase();
+      const selEmail = ($('actEmail').value || '').trim().toLowerCase();
+      const filtered = allUsers.filter(u =>
+        !q || (u.email || '').toLowerCase().includes(q) || (u.account_id || '').toLowerCase().includes(q)
+      );
+      $('subLine').textContent = `Connected Users: ${allUsers.length} · Thumbnail Free`;
+      const box = $('userList');
+      if (!filtered.length) {
+        box.innerHTML = '<div class="text-center text-xs text-slate-400 py-8">ချိတ်ဆက်ထားသော Gmail မရှိသေးပါ</div>';
+        syncTopToggles();
+        return;
+      }
+
+      box.innerHTML = filtered.map(u => {
+        const et = u.effective_tools || {};
+        const isSel = (u.email || '').toLowerCase() === selEmail;
+        const activeChips = TOOL_META.map(m => {
+          const info = et[m.key];
+          if (!isToolActiveNow(info)) return '';
+          return `<span data-cd="${info.expires_at}" data-label="${m.label}" class="px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/20 border border-emerald-400/45 text-emerald-200 whitespace-nowrap">${m.label} · ${fmtCountdown(info.expires_at)}</span>`;
+        }).filter(Boolean).join('');
+
+        return `
+        <button type="button" data-pick-email="${u.email}" class="w-full text-left rounded-xl p-3 transition flex flex-col gap-1.5 border ${isSel ? 'bg-amber-400/12 border-amber-300/60' : 'bg-white/[0.035] border-white/10 hover:bg-white/[0.07]'}">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${u.email}</div>
+              <div class="text-[10.5px] text-amber-200/85">${u.account_id || '-'}</div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1 justify-end">${activeChips}</div>
+          </div>
+        </button>`;
+      }).join('');
+
+      box.querySelectorAll('[data-pick-email]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          $('actEmail').value = btn.getAttribute('data-pick-email');
+          syncTopToggles();
+          renderUsers();
+        });
+      });
+
+      syncTopToggles();
+    }
+
+    function updateCountdownsOnly() {
+      let anyExpired = false;
+      document.querySelectorAll('[data-cd]').forEach(el => {
+        const exp = el.getAttribute('data-cd');
+        const label = el.getAttribute('data-label') || '';
+        const txt = fmtCountdown(exp);
+        if (!txt) {
+          el.remove();
+          anyExpired = true;
+        } else {
+          el.textContent = `${label} · ${txt}`;
+        }
+      });
+      if (anyExpired) syncTopToggles();
+      else {
+        const em = ($('actEmail').value || '').trim().toLowerCase();
+        const user = allUsers.find(u => (u.email || '').toLowerCase() === em);
+        if (user) {
+          document.querySelectorAll('[data-top-tool]').forEach(btn => {
+            const tk = btn.getAttribute('data-top-tool');
+            const info = user?.effective_tools?.[tk];
+            const st = btn.querySelector('.st');
+            if (st && isToolActiveNow(info)) st.textContent = `ON · ${fmtCountdown(info.expires_at)}`;
+            else if (st) { st.textContent = 'OFF'; btn.classList.remove('tog-on'); btn.classList.add('tog-off'); }
+          });
+        }
+      }
     }
 
     async function api(path, opts = {}) {
@@ -153,69 +278,11 @@
       return data;
     }
 
-    function toolBadgeHtml(tk, label, color, info) {
-      if (info && info.active) {
-        return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-${color}-400/20 border border-${color}-300/40 text-${color}-200">${label} ${info.days_left}d</span>`;
-      }
-      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-white/5 border border-white/10 text-slate-400">${label} —</span>`;
-    }
-
-    function renderUsers() {
-      const q = ($('searchInp').value || '').trim().toLowerCase();
-      const filtered = allUsers.filter(u =>
-        !q || (u.email || '').toLowerCase().includes(q) || (u.account_id || '').toLowerCase().includes(q)
-      );
-      $('stTotal').textContent = allUsers.length;
-      $('stRecap').textContent = allUsers.filter(u => u.effective_tools?.recap?.active).length;
-      $('stDub').textContent = allUsers.filter(u => u.effective_tools?.dubbing?.active).length;
-      $('stSub').textContent = allUsers.filter(u => u.effective_tools?.subtitles?.active).length;
-      $('stTts').textContent = allUsers.filter(u => u.effective_tools?.tts?.active).length;
-
-      const box = $('userList');
-      if (!filtered.length) {
-        box.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">သုံးစွဲသူ မရှိသေးပါ</div>';
-        return;
-      }
-      box.innerHTML = filtered.map(u => {
-        const et = u.effective_tools || {};
-        const badges = TOOL_META.map(m => toolBadgeHtml(m.key, m.label, m.color, et[m.key])).join(' ');
-        const btnCls = (tk, color) => {
-          const isOn = et[tk]?.active;
-          return isOn
-            ? `bg-${color}-500/30 border-${color}-300/60 text-${color}-100`
-            : `bg-white/[0.04] border-white/15 text-slate-300`;
-        };
-        return `
-        <div class="rounded-xl p-3 bg-white/[0.04] border border-white/10 flex flex-col gap-2">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="min-w-0">
-              <div class="text-xs font-bold text-white truncate">${u.email}</div>
-              <div class="text-[10.5px] text-amber-200/85">${u.account_id || '-'} · Thumbnail: <span class="text-emerald-300 font-bold">FREE</span></div>
-            </div>
-            <div class="flex flex-wrap items-center gap-1">${badges}</div>
-          </div>
-          <div class="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-            <button type="button" data-toggle="${u.email}|recap|${et.recap?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('recap','amber')}">${et.recap?.active ? 'Recap ပိတ်' : 'Recap +30d'}</button>
-            <button type="button" data-toggle="${u.email}|dubbing|${et.dubbing?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('dubbing','sky')}">${et.dubbing?.active ? 'Dub ပိတ်' : 'Dub +30d'}</button>
-            <button type="button" data-toggle="${u.email}|subtitles|${et.subtitles?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('subtitles','emerald')}">${et.subtitles?.active ? 'Sub ပိတ်' : 'Sub +30d'}</button>
-            <button type="button" data-toggle="${u.email}|tts|${et.tts?.active ? 0 : 1}" class="rounded-lg py-1 text-[10px] font-bold border ${btnCls('tts','violet')}">${et.tts?.active ? 'TTS ပိတ်' : 'TTS +30d'}</button>
-            <button type="button" data-toggle="${u.email}|all|1" class="rounded-lg py-1 text-[10px] font-bold bg-amber-400/20 border border-amber-300/40 text-amber-100">All +30d</button>
-            <button type="button" data-toggle="${u.email}|revoke_all|0" class="rounded-lg py-1 text-[10px] font-bold bg-rose-500/20 border border-rose-400/35 text-rose-200">Revoke All</button>
-          </div>
-        </div>`;
-      }).join('');
-
-      box.querySelectorAll('[data-toggle]').forEach(btn => {
-        btn.addEventListener('click', async () => {
-          const [email, tool, actStr] = btn.getAttribute('data-toggle').split('|');
-          const days = Math.max(1, Number($('actDays').value || 30));
-          await setTool(email, tool, actStr === '1', days);
-        });
-      });
-    }
-
     async function loadUsers() {
       const data = await api('/api/admin/users', { method: 'GET' });
+      if (data.server_now) {
+        serverOffsetMs = new Date(data.server_now).getTime() - Date.now();
+      }
       allUsers = data.users || [];
       renderUsers();
     }
@@ -227,6 +294,7 @@
           body: JSON.stringify({ email, tool, active, days })
         });
         const u = res.user || {};
+        if (u.server_now) serverOffsetMs = new Date(u.server_now).getTime() - Date.now();
         const label = tool === 'revoke_all' ? 'ALL OFF' : tool === 'all' ? `ALL ON (${days}d)` : `${tool.toUpperCase()} ${active ? `ON (${days}d)` : 'OFF'}`;
         showActMsg(`✓ ${u.email} (${u.account_id}) → ${label}`, false);
         await loadUsers();
@@ -256,14 +324,31 @@
       $('dashBox').classList.add('hidden'); $('loginBox').classList.remove('hidden');
     });
 
-    document.querySelectorAll('[data-act-tool]').forEach(btn => {
+    $('actEmail').addEventListener('input', () => { syncTopToggles(); });
+
+    document.querySelectorAll('[data-top-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         const em = ($('actEmail').value || '').trim().toLowerCase();
-        if (!em || !em.includes('@')) { showActMsg('Gmail မှန်ကန်စွာ ထည့်ပါ', true); return; }
-        const tool = btn.getAttribute('data-act-tool');
+        if (!em || !em.includes('@')) { showActMsg('အောက်က Gmail နှိပ်ရွေး (သို့) Gmail ရိုက်ထည့်ပေးပါ', true); return; }
+        const tool = btn.getAttribute('data-top-tool');
         const days = Math.max(1, Number($('actDays').value || 30));
-        setTool(em, tool, tool !== 'revoke_all', days);
+        const user = allUsers.find(u => (u.email || '').toLowerCase() === em);
+        const currentlyOn = isToolActiveNow(user?.effective_tools?.[tool]);
+        setTool(em, tool, !currentlyOn, days);
       });
+    });
+
+    $('btnAllOn').addEventListener('click', () => {
+      const em = ($('actEmail').value || '').trim().toLowerCase();
+      if (!em || !em.includes('@')) { showActMsg('အောက်က Gmail နှိပ်ရွေး (သို့) Gmail ရိုက်ထည့်ပေးပါ', true); return; }
+      const days = Math.max(1, Number($('actDays').value || 30));
+      setTool(em, 'all', true, days);
+    });
+
+    $('btnAllOff').addEventListener('click', () => {
+      const em = ($('actEmail').value || '').trim().toLowerCase();
+      if (!em || !em.includes('@')) { showActMsg('အောက်က Gmail နှိပ်ရွေး (သို့) Gmail ရိုက်ထည့်ပေးပါ', true); return; }
+      setTool(em, 'revoke_all', false, 0);
     });
 
     $('searchInp').addEventListener('input', renderUsers);
@@ -291,6 +376,9 @@
       } catch (err) { showActMsg('Backup ဖိုင် မမှန်ပါ', true); }
       e.target.value = '';
     });
+
+    setInterval(updateCountdownsOnly, 1000);
+    setInterval(() => { if (token) loadUsers().catch(() => {}); }, 20000);
 
     if (token) {
       $('loginBox').classList.add('hidden'); $('dashBox').classList.remove('hidden');

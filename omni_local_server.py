@@ -45,7 +45,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="9.0.0")
+app = FastAPI(title="Omni AI Local TTS & Sync Server (13 Real Neural Voices)", version="10.0.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -724,14 +724,14 @@ async def tts_direct(req: TtsDirectRequest):
 
 
 
-# === Omni AI v9.0.0 · Server-Backed Per-Tool Subscription DB & Admin Control Board ===
+# === Omni AI v10.0.0 · Exact-Second Per-Tool Expiry & Simple Admin Control Board ===
 import json, secrets, datetime
 from fastapi import Header, HTTPException
 
 ADMIN_PASS = os.environ.get("ADMIN_PASS", "LhzHnw@2026")
 ADMIN_TOKENS: set = set()
 USERS_DB_PATH = Path(__file__).parent / "users_db.json"
-PAID_TOOLS = ("recap", "dubbing", "subtitles", "tts")
+PAID_TOOLS = ("recap_10h", "recap_30m", "dubbing", "subtitles", "tts")
 
 def _load_users_db() -> dict:
     if USERS_DB_PATH.exists():
@@ -755,14 +755,16 @@ def _calc_expiry_info(exp_str: str, now: datetime.datetime) -> dict:
             exp_dt = datetime.datetime.fromisoformat(str(exp_str).replace("Z", "+00:00"))
             diff = (exp_dt - now).total_seconds()
             if diff > 0:
+                secs = int(diff)
                 return {
                     "active": True,
-                    "days_left": max(1, int((diff + 86399) // 86400)),
+                    "seconds_left": secs,
+                    "days_left": max(1, (secs + 86399) // 86400),
                     "expires_at": exp_dt.isoformat(),
                 }
         except Exception:
             pass
-    return {"active": False, "days_left": 0, "expires_at": ""}
+    return {"active": False, "seconds_left": 0, "days_left": 0, "expires_at": ""}
 
 def _enrich_user(u: dict) -> dict:
     now = datetime.datetime.now(datetime.timezone.utc)
@@ -772,35 +774,37 @@ def _enrich_user(u: dict) -> dict:
 
     effective_tools = {}
     max_days = 0
+    max_secs = 0
     active_count = 0
     for tk in PAID_TOOLS:
         if tk in raw_tools:
             info = _calc_expiry_info(raw_tools.get(tk) or "", now)
+        elif tk in ("recap_10h", "recap_30m") and "recap" in raw_tools:
+            # Backwards compatible with v9.0.0 single "recap" key
+            info = _calc_expiry_info(raw_tools.get("recap") or "", now)
         elif legacy_info["active"] and (
-            plan == "pro" or (plan == "lite" and tk in ("dubbing", "subtitles", "tts"))
+            plan == "pro" or (plan == "lite" and tk in ("recap_30m", "dubbing", "subtitles", "tts"))
         ):
             info = dict(legacy_info)
         else:
-            info = {"active": False, "days_left": 0, "expires_at": ""}
+            info = {"active": False, "seconds_left": 0, "days_left": 0, "expires_at": ""}
         effective_tools[tk] = info
         if info["active"]:
             active_count += 1
             if info["days_left"] > max_days:
                 max_days = info["days_left"]
+            if info["seconds_left"] > max_secs:
+                max_secs = info["seconds_left"]
 
-    effective_tools["thumbnail"] = {"active": True, "days_left": 0, "expires_at": "", "free": True}
-
-    eff_plan = "free"
-    if active_count == len(PAID_TOOLS):
-        eff_plan = "pro"
-    elif active_count > 0:
-        eff_plan = "lite"
+    effective_tools["thumbnail"] = {"active": True, "seconds_left": 0, "days_left": 0, "expires_at": "", "free": True}
 
     out = dict(u)
-    out["effective_plan"] = eff_plan
+    out["effective_plan"] = "pro" if active_count == len(PAID_TOOLS) else ("lite" if active_count > 0 else "free")
     out["effective_tools"] = effective_tools
     out["days_left"] = max_days
+    out["seconds_left"] = max_secs
     out["active_tool_count"] = active_count
+    out["server_now"] = now.isoformat()
     return out
 
 def _ensure_user(db: dict, email: str) -> dict:
@@ -808,15 +812,19 @@ def _ensure_user(db: dict, email: str) -> dict:
         seq = int(db.get("next_seq") or 1)
         db["users"][email] = {
             "email": email,
-            "account_id": f"LhzHnw_Omni{seq}",
+            "account_id": f"Lhz_Huw OmniAi {seq}",
             "plan": "free",
             "expires_at": "",
-            "tools": {},
+            "tools": {tk: "" for tk in PAID_TOOLS},
             "created_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         }
         db["next_seq"] = seq + 1
     if not isinstance(db["users"][email].get("tools"), dict):
         db["users"][email]["tools"] = {}
+    if not db["users"][email].get("account_id"):
+        seq = int(db.get("next_seq") or 1)
+        db["users"][email]["account_id"] = f"Lhz_Huw OmniAi {seq}"
+        db["next_seq"] = seq + 1
     return db["users"][email]
 
 def _require_admin(authorization: Optional[str]) -> None:
@@ -839,22 +847,23 @@ def api_user_bind(payload: dict):
     if not email or "@" not in email:
         raise HTTPException(status_code=400, detail="Valid Gmail required")
     db = _load_users_db()
-    if email not in db["users"]:
-        _ensure_user(db, email)
+    existed = email in db["users"]
+    u = _ensure_user(db, email)
+    if not existed:
         _save_users_db(db)
-    return {"ok": True, "user": _enrich_user(db["users"][email])}
+    return {"ok": True, "user": _enrich_user(u)}
 
 @app.get("/api/user/status")
 def api_user_status(email: str = ""):
     em = str(email or "").strip().lower()
-    empty_tools = {k: {"active": False, "days_left": 0, "expires_at": ""} for k in PAID_TOOLS}
-    empty_tools["thumbnail"] = {"active": True, "days_left": 0, "expires_at": "", "free": True}
+    empty_tools = {k: {"active": False, "seconds_left": 0, "days_left": 0, "expires_at": ""} for k in PAID_TOOLS}
+    empty_tools["thumbnail"] = {"active": True, "seconds_left": 0, "days_left": 0, "expires_at": "", "free": True}
     if not em or "@" not in em:
-        return {"ok": False, "user": {"email": "", "account_id": "", "effective_plan": "free", "days_left": 0, "effective_tools": empty_tools}}
+        return {"ok": False, "user": {"email": "", "account_id": "", "effective_plan": "free", "days_left": 0, "seconds_left": 0, "effective_tools": empty_tools}}
     db = _load_users_db()
     u = db["users"].get(em)
     if not u:
-        return {"ok": False, "user": {"email": em, "account_id": "", "effective_plan": "free", "days_left": 0, "effective_tools": empty_tools}}
+        return {"ok": False, "user": {"email": em, "account_id": "", "effective_plan": "free", "days_left": 0, "seconds_left": 0, "effective_tools": empty_tools}}
     return {"ok": True, "user": _enrich_user(u)}
 
 @app.post("/api/admin/login")
@@ -872,13 +881,15 @@ def api_admin_users(authorization: Optional[str] = Header(default=None)):
     db = _load_users_db()
     users = [_enrich_user(u) for u in db["users"].values()]
     users.sort(key=lambda x: x.get("created_at") or "", reverse=True)
-    return {"ok": True, "users": users, "next_seq": db.get("next_seq", 1)}
+    return {"ok": True, "users": users, "next_seq": db.get("next_seq", 1), "server_now": datetime.datetime.now(datetime.timezone.utc).isoformat()}
 
 @app.post("/api/admin/set-tool")
 def api_admin_set_tool(payload: dict, authorization: Optional[str] = Header(default=None)):
     _require_admin(authorization)
     raw = str(payload.get("email") or "").strip().lower()
     tool = str(payload.get("tool") or "").strip().lower()
+    if tool == "recap":
+        tool = "recap_10h"
     active = bool(payload.get("active", True))
     try:
         days = max(0, min(3650, int(payload.get("days") if payload.get("days") is not None else 30)))
@@ -894,6 +905,13 @@ def api_admin_set_tool(payload: dict, authorization: Optional[str] = Header(defa
     now = datetime.datetime.now(datetime.timezone.utc)
     exp_iso = (now + datetime.timedelta(days=days)).isoformat() if (active and days > 0) else ""
 
+    # Migrate any legacy flags explicitly before modifying
+    enriched = _enrich_user(u)
+    for tk in PAID_TOOLS:
+        if tk not in u["tools"]:
+            u["tools"][tk] = enriched["effective_tools"][tk]["expires_at"]
+    u["tools"].pop("recap", None)
+
     if tool == "revoke_all":
         u["plan"] = "free"
         u["expires_at"] = ""
@@ -908,42 +926,11 @@ def api_admin_set_tool(payload: dict, authorization: Optional[str] = Header(defa
             u["expires_at"] = ""
             u["tools"] = {tk: "" for tk in PAID_TOOLS}
     else:
-        # Preserve any legacy plan tools explicitly when switching to per-tool mode
-        enriched = _enrich_user(u)
-        for tk in PAID_TOOLS:
-            if tk not in u["tools"]:
-                u["tools"][tk] = enriched["effective_tools"][tk]["expires_at"]
         u["tools"][tool] = exp_iso
-
-    _save_users_db(db)
-    return {"ok": True, "user": _enrich_user(u)}
-
-@app.post("/api/admin/set-plan")
-def api_admin_set_plan(payload: dict, authorization: Optional[str] = Header(default=None)):
-    _require_admin(authorization)
-    raw = str(payload.get("email") or "").strip().lower()
-    plan = str(payload.get("plan") or "free").strip().lower()
-    try:
-        days = max(0, min(3650, int(payload.get("days") or 30)))
-    except Exception:
-        days = 30
-    if not raw or "@" not in raw:
-        raise HTTPException(status_code=400, detail="Valid Gmail required")
-    if plan not in ("free", "lite", "pro"):
-        raise HTTPException(status_code=400, detail="Invalid plan")
-    db = _load_users_db()
-    u = _ensure_user(db, raw)
-    u["plan"] = plan
-    if plan == "free" or days <= 0:
+        # Clear legacy broad plan once owner toggles individual tools
+        u["plan"] = "free"
         u["expires_at"] = ""
-        u["tools"] = {tk: "" for tk in PAID_TOOLS}
-    else:
-        exp = (datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=days)).isoformat()
-        u["expires_at"] = exp
-        if plan == "pro":
-            u["tools"] = {tk: exp for tk in PAID_TOOLS}
-        else:
-            u["tools"] = {"recap": "", "dubbing": exp, "subtitles": exp, "tts": exp}
+
     _save_users_db(db)
     return {"ok": True, "user": _enrich_user(u)}
 
