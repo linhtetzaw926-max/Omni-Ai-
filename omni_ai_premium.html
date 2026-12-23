@@ -1361,16 +1361,19 @@
           dot.className = 'w-2 h-2 rounded-full bg-emerald-400 pulse-green shrink-0'; txt.textContent = 'API Key limit မကုန်သေးပါ'; txt.className = 'text-emerald-300 truncate'; mDot.className = 'absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-amber-400';
         }
 
-        const grid = document.getElementById('planGrid'); grid.innerHTML = '';
-        PLANS.forEach(p => {
-          const active = p.id === state.planId;
-          const b = document.createElement('button'); b.type = 'button';
-          b.className = 'rounded-xl py-2 px-2.5 text-[11px] font-semibold border transition text-left flex items-center justify-between gap-2 ' +
-            (active ? 'bg-amber-400/20 border-amber-300 text-amber-100' : 'bg-white/[0.04] border-white/10 text-slate-200');
-          b.innerHTML = `<span>${p.label}</span><span class="text-amber-300 shrink-0">${p.mmk} / ${p.thb}</span>`;
-          b.addEventListener('click', () => { state.planId = p.id; saveCreds(); renderHome(); showToast(p.name + ' ရွေးပြီးပါပြီ'); });
-          grid.appendChild(b);
-        });
+        const grid = document.getElementById('planGrid');
+        if (grid) {
+          grid.innerHTML = '';
+          PLANS.forEach(p => {
+            const active = p.id === state.planId;
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'rounded-xl py-2 px-2.5 text-[11px] font-semibold border transition text-left flex items-center justify-between gap-2 ' +
+              (active ? 'bg-amber-400/20 border-amber-300 text-amber-100' : 'bg-white/[0.04] border-white/10 text-slate-200');
+            b.innerHTML = `<span>${p.label}</span><span class="text-amber-300 shrink-0">${p.mmk} / ${p.thb}</span>`;
+            b.addEventListener('click', () => { state.planId = p.id; saveCreds(); renderHome(); });
+            grid.appendChild(b);
+          });
+        }
       }
 
       // ===== MENU DRAWER =====
@@ -2527,15 +2530,23 @@
       const gmBindBtn = document.getElementById('menuGmailBindBtn');
       if (gmBindBtn) {
         gmBindBtn.addEventListener('click', async () => {
-          const v = (document.getElementById('menuGmailInput').value || '').trim().toLowerCase();
+          const inp = document.getElementById('menuGmailInput');
+          const v = (inp ? inp.value : '').trim().toLowerCase();
           if (!v || !v.includes('@')) { showToast('မှန်ကန်သော Gmail လိပ်စာ ထည့်ပေးပါ', true); return; }
+          gmBindBtn.disabled = true;
+          gmBindBtn.textContent = 'ချိတ်နေ...';
           state.gmail = v;
           state.accountId = assignSequentialOmniId(v);
           saveCreds();
           syncAccountIdUI();
           if (typeof applyGmailBoxColor === 'function') applyGmailBoxColor();
-          if (typeof refreshServerSubscription === 'function') {
-            await refreshServerSubscription(true);
+          try {
+            if (typeof refreshServerSubscription === 'function') {
+              await refreshServerSubscription(true);
+            }
+          } finally {
+            gmBindBtn.disabled = false;
+            gmBindBtn.textContent = 'ချိတ်မည်';
           }
           if (typeof renderHome === 'function') renderHome();
           if (typeof applyServerPlanToUI === 'function') applyServerPlanToUI();
@@ -3601,7 +3612,7 @@
           const res = await fetch(url, bindIfNeeded
             ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: state.gmail }) }
             : { method: 'GET' });
-          if (!res.ok) return;
+          if (!res.ok) { if (bindIfNeeded) showToast('Server ချိတ်ဆက်မှု မအောင်မြင်ပါ — ထပ်စမ်းကြည့်ပါ', true); return; }
           const data = await res.json();
           if (data && data.user) {
             if (data.user.server_now) {
@@ -3616,7 +3627,7 @@
             if (typeof renderHome === 'function') renderHome();
             applyServerPlanToUI();
           }
-        } catch (e) {}
+        } catch (e) { if (bindIfNeeded) showToast('အင်တာနက် / Server ချိတ်မရသေးပါ — ထပ်စမ်းကြည့်ပါ', true); }
       }
 
       const TOOL_CHECKOUT_MAP = {
