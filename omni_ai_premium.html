@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v12.0.0</title>
+  <title>Omni AI — Movie Recap Studio · v12.0.1</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -1835,8 +1835,13 @@
       }
 
       function resetStudioVideoState() {
-        uploadedFile = null;
-        if (uploadedVideoUrl) { try { URL.revokeObjectURL(uploadedVideoUrl); } catch (e) {} uploadedVideoUrl = ''; }
+        if (typeof state !== 'undefined') {
+          state.uploadedFile = null;
+          if (state.videoUrl) { try { URL.revokeObjectURL(state.videoUrl); } catch (e) {} state.videoUrl = ''; }
+          state.videoLoaded = false;
+        }
+        try { if (typeof uploadedFile !== 'undefined') uploadedFile = null; } catch (e) {}
+        try { if (typeof uploadedVideoUrl !== 'undefined' && uploadedVideoUrl) { URL.revokeObjectURL(uploadedVideoUrl); uploadedVideoUrl = ''; } } catch (e) {}
         state.fileConfirmed = false;
         state.renderEdited = false;
         state.savedOverlayPos = null;
@@ -3989,7 +3994,8 @@
       const _mmSplitBtn = document.getElementById('mmSplitBtn');
       if (_mmSplitBtn) {
         _mmSplitBtn.addEventListener('click', async () => {
-          if (!state.uploadedFile) {
+          const _mmFile = state.uploadedFile || (typeof uploadedFile !== 'undefined' ? uploadedFile : null);
+          if (!_mmFile) {
             showToast('အရင်ဆုံး MP4 ဗီဒီယို ရွေးချယ်ပေးပါ', true);
             return;
           }
@@ -3999,7 +4005,7 @@
           mmSetProg('Master MP4 တင်ပြီး ၅ မိနစ်စီ MP3 ခွဲထုတ်နေပါသည်...');
           try {
             const fd = new FormData();
-            fd.append('video', state.uploadedFile);
+            fd.append('video', _mmFile);
             fd.append('chunk_sec', '300');
             const res = await fetch(`${OMNI_API_BASE}/api/audio-chunks`, { method: 'POST', body: fd });
             if (!res.ok) {
