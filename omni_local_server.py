@@ -1130,6 +1130,45 @@ async def api_mux_final(
     }
 
 
+
+# === PWA Manifest, Service Worker & App Icons (v12.2.0) ===
+_PWA_DIR = Path(__file__).resolve().parent
+
+@app.get("/manifest.json")
+def pwa_manifest():
+    p = _PWA_DIR / "manifest.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="manifest.json not found")
+    return FileResponse(str(p), media_type="application/manifest+json", headers={"Cache-Control": "no-store"})
+
+@app.get("/sw.js")
+def pwa_sw():
+    p = _PWA_DIR / "sw.js"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="sw.js not found")
+    return FileResponse(str(p), media_type="application/javascript", headers={"Cache-Control": "no-store"})
+
+@app.get("/icon-192.png")
+def pwa_icon_192():
+    p = _PWA_DIR / "icon-192.png"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="icon-192.png not found")
+    return FileResponse(str(p), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+@app.get("/icon-512.png")
+def pwa_icon_512():
+    p = _PWA_DIR / "icon-512.png"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="icon-512.png not found")
+    return FileResponse(str(p), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
+@app.get("/icon-maskable-512.png")
+def pwa_icon_maskable_512():
+    p = _PWA_DIR / "icon-maskable-512.png"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="icon-maskable-512.png not found")
+    return FileResponse(str(p), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")))

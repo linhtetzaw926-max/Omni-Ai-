@@ -17,6 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY omni_local_server.py .
 COPY omni_ai_premium.html .
 COPY admin_board.html .
+COPY manifest.json sw.js icon-192.png icon-512.png icon-maskable-512.png .
 
 EXPOSE 8000
 
