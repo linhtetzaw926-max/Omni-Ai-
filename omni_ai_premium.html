@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v12.0.1</title>
+  <title>Omni AI — Movie Recap Studio · v12.1.0</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -600,31 +600,7 @@
           <span>✨</span>
           <span>Video Generation</span>
         </button>
-        <!-- Master MP4 Fast 5-Min Pipeline (Wired to /api/audio-chunks, AssemblyAI, Auto Copy Gemini, Edge TTS, /api/concat-audio, /api/mux-final) -->
-        <div id="masterMuxCard" class="rounded-2xl p-3.5 glass border border-amber-300/30 flex flex-col gap-2.5 mt-2">
-          <div class="flex items-center justify-between gap-2">
-            <div class="text-[12px] font-bold text-amber-200">⚡ Master MP4 Fast Engine (Auto 5-Min)</div>
-            <span id="mmStatusBadge" class="text-[9.5px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-slate-300">Ready</span>
-          </div>
-          <div class="text-[10.5px] text-slate-300/80 leading-snug">
-            ပထမ MP4 ကို မဖြတ်ဘဲ အသံဖိုင်သေးသေး ၅ မိနစ်စီခွဲ → SRT → Auto Copy Gemini → Voice ထုတ် → မူရင်း MP4 ပေါ် တစ်ခါတည်း ပေါင်းပေးပါမည်
-          </div>
-          <button type="button" id="mmSplitBtn" class="btn-gold rounded-xl py-2.5 px-3 text-[12px] font-extrabold w-full">
-            ① 5-Min MP3 ခွဲထုတ်မည် (Master MP4 သိမ်းထား)
-          </button>
-          <div id="mmProgressText" class="hidden text-[10.5px] text-amber-200/90 text-center"></div>
-          <div id="mmChunksList" class="hidden flex flex-col gap-2 max-h-[38vh] overflow-y-auto pr-0.5"></div>
-          <div id="mmFinalWrap" class="hidden flex flex-col gap-2 pt-1 border-t border-white/10">
-            <button type="button" id="mmMuxBtn" class="btn-emerald rounded-xl py-2.5 px-3 text-[12px] font-extrabold w-full">
-              ② Voice အားလုံးပေါင်း &amp; Master MP4 ပေါ်ထည့်မည်
-            </button>
-            <div id="mmDownloadWrap" class="hidden grid grid-cols-2 gap-1.5">
-              <a id="mmDownloadMp4" href="#" download="omni_final.mp4" class="rounded-xl py-2 px-2 text-center text-[11px] font-extrabold bg-emerald-500/25 border border-emerald-400/50 text-emerald-100">⬇ Final MP4</a>
-              <button type="button" id="mmDownloadSrt" class="rounded-xl py-2 px-2 text-center text-[11px] font-extrabold bg-amber-400/20 border border-amber-300/45 text-amber-100">⬇ Combined SRT</button>
-            </div>
-          </div>
-        </div>
-      </section>
+              </section>
     </main>
 
     <!-- ================= SCREEN 3A: REVIEW & LUXURY 5-TOOL EDITOR ================= -->
@@ -1489,7 +1465,7 @@
       };
       document.getElementById('brandHomeBtn').addEventListener('click', () => showScreen('screen1View'));
       document.getElementById('openHeroRecapBtn').addEventListener('click', async () => {
-        if (!(await checkToolAccessAsync('recap_10h'))) return;
+        if (!(await checkToolAccessAsync('recap'))) return;
         state.modeTitle = 'Movie Recap to Recap';
         document.getElementById('s2ModeTitle').textContent = state.modeTitle;
         enterStudioMode('recap');
@@ -2141,12 +2117,69 @@
           if (liveGemKey) { state.geminiKey = liveGemKey; state.geminiConfirmed = true; }
           saveCreds();
 
-          // Step 1-2: Real background AssemblyAI transcript extraction (silent — no raw text box shown)
+          // Step 1-2: Master MP4 -> Auto 5-Min MP3 Chunks -> Per-Part AssemblyAI SRT (with fallback to single audio)
           let srcSrt = DEMO_SRT;
+          let usedChunkFlow = false;
           if (uploadedFile && liveAaiKey) {
-            const aud = await extractAudioFast(uploadedFile);
-            setP(30, 'Extracting Transfer & Timing...', 2);
-            srcSrt = await runTranscriptService(aud, liveAaiKey);
+            try {
+              setP(12, 'Uploading & Splitting 5-Min MP3...', 1);
+              const _cfd = new FormData();
+              _cfd.append('video', uploadedFile);
+              _cfd.append('chunk_sec', '300');
+              const _cRes = await fetch(`${OMNI_API_BASE}/api/audio-chunks`, { method: 'POST', body: _cfd });
+              if (_cRes.ok) {
+                const _cData = await _cRes.json();
+                const _chunks = Array.isArray(_cData.chunks) ? _cData.chunks : [];
+                if (_chunks.length > 0) {
+                  mmState.jobId = _cData.job_id || '';
+                  mmState.durationSec = _cData.duration_sec || 0;
+                  mmState.chunks = _chunks.map(c => Object.assign({}, c, { srcSrt: '', mySrt: '', voiceBlob: null }));
+                  const _mergedParts = [];
+                  let _cueIdx = 1;
+                  for (let ci = 0; ci < _chunks.length; ci++) {
+                    const ch = _chunks[ci];
+                    const _pct = 20 + Math.round(((ci + 1) / _chunks.length) * 26);
+                    setP(_pct, `AssemblyAI SRT (Part ${ci + 1}/${_chunks.length})...`, 2);
+                    const _mp3Res = await fetch(`${OMNI_API_BASE}${ch.url}`);
+                    if (!_mp3Res.ok) throw new Error(`Part ${ci + 1} MP3 ယူမရပါ`);
+                    const _mp3Blob = await _mp3Res.blob();
+                    const _mp3File = new File([_mp3Blob], ch.filename || `chunk_${ci}.mp3`, { type: 'audio/mpeg' });
+                    const _rawPartSrt = await runTranscriptService(_mp3File, liveAaiKey);
+                    const _partCues = parseSrtCues(stripCodeFences(_rawPartSrt || '')).filter(q => q.text && q.text.trim());
+                    const _offsetSec = Number(ch.start_sec || 0);
+                    const _fmtTs = (sec) => {
+                      const s = Math.max(0, Number(sec || 0));
+                      const hh = String(Math.floor(s / 3600)).padStart(2, '0');
+                      const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+                      const ss = String(Math.floor(s % 60)).padStart(2, '0');
+                      const ms = String(Math.round((s - Math.floor(s)) * 1000)).padStart(3, '0');
+                      return `${hh}:${mm}:${ss},${ms}`;
+                    };
+                    const _shiftedLines = _partCues.map(q => {
+                      const st = (q.start || 0) + _offsetSec;
+                      const en = (q.end || (q.start || 0) + 1.5) + _offsetSec;
+                      const ln = `${_cueIdx}\n${_fmtTs(st)} --> ${_fmtTs(en)}\n${q.text.trim()}`;
+                      _cueIdx++;
+                      return ln;
+                    });
+                    if (mmState.chunks[ci]) mmState.chunks[ci].srcSrt = _rawPartSrt;
+                    if (_shiftedLines.length) _mergedParts.push(_shiftedLines.join('\n\n'));
+                  }
+                  if (_mergedParts.length > 0) {
+                    srcSrt = _mergedParts.join('\n\n');
+                    usedChunkFlow = true;
+                  }
+                }
+              }
+            } catch (_chunkErr) {
+              usedChunkFlow = false;
+            }
+            if (!usedChunkFlow) {
+              setP(22, 'Extracting MP3 Audio...', 1);
+              const aud = await extractAudioFast(uploadedFile);
+              setP(34, 'Extracting Transfer & Timing...', 2);
+              srcSrt = await runTranscriptService(aud, liveAaiKey);
+            }
           } else if (!liveAaiKey) {
             throw new Error('Menu ထဲမှာ AssemblyAI API Key ထည့်ပေးပါ');
           } else {
@@ -2297,9 +2330,7 @@
                 if (hRes.ok) {
                   let hVer = '';
                   try { const hj = await hRes.json(); hVer = String(hj.version || ''); } catch (e) {}
-                  if (hVer && hVer !== '8.0.0') {
-                    showToast(`သတိ: Render ဆာဗာက v${hVer} ဟောင်းဖြစ်နေပါတယ် — Zip အသစ်တင်ပြီး Manual Deploy လုပ်ပေးပါ`, true);
-                  }
+                  // Server version synced (no stale v8.0.0 warning)
                   setP(68, `Syncing ${localVoiceName} Neural Voice${hVer ? ' (v' + hVer + ')' : ''}...`, 4);
                   const sRes = await fetch(`${LOCAL_SERVER}/api/tts-sync`, {
                     method: 'POST',
@@ -3580,18 +3611,24 @@
       state.serverDaysLeft = Number(state.serverDaysLeft || 0);
       state.serverOffsetMs = Number(state.serverOffsetMs || 0);
 
-      function isToolLiveNow(key) {
-        const st = state.serverTools || {};
-        let info = st[key];
-        if ((!info || !info.active) && (key === 'recap_10h' || key === 'recap_30m') && st.recap) {
-          info = st.recap;
-        }
+      function _isSingleToolActive(info) {
         if (!info) return false;
         if (info.expires_at) {
           const left = new Date(info.expires_at).getTime() - (Date.now() + (state.serverOffsetMs || 0));
-          return Number.isFinite(left) && left > 0;
+          if (Number.isFinite(left)) return left > 0;
         }
         return !!info.active;
+      }
+
+      function isToolLiveNow(key) {
+        const st = state.serverTools || {};
+        if (key === 'recap' || key === 'recap_10h' || key === 'recap_30m') {
+          return _isSingleToolActive(st.recap_10h) || _isSingleToolActive(st.recap_30m) || _isSingleToolActive(st.recap);
+        }
+        if (key === 'dubbing' || key === 'dubbing_10h') {
+          return _isSingleToolActive(st.dubbing) || _isSingleToolActive(st.dubbing_10h);
+        }
+        return _isSingleToolActive(st[key]);
       }
 
       function applyGmailBoxColor() {
@@ -3704,9 +3741,11 @@
 
       async function checkToolAccessAsync(toolName) {
         if (toolName === 'thumbnail') return true;
-        const key = toolName === 'recap' ? 'recap_30m' : toolName;
-        if (state.gmail && state.gmail.includes('@') && !isToolLiveNow(key)) {
-          await refreshServerSubscription(false);
+        const key = toolName === 'recap' ? 'recap' : toolName;
+        if (state.gmail && state.gmail.includes('@')) {
+          if (!isToolLiveNow(key)) {
+            await refreshServerSubscription(false);
+          }
         }
         return checkToolAccess(toolName);
       }
@@ -3714,8 +3753,9 @@
       window.checkToolAccessAsync = checkToolAccessAsync;
       function checkToolAccess(toolName) {
         if (toolName === 'thumbnail') return true; // Always FREE
-        const key = toolName === 'recap' ? 'recap_30m' : toolName;
-        const meta = TOOL_CHECKOUT_MAP[key];
+        const key = toolName === 'recap' ? 'recap' : toolName;
+        const metaKey = key === 'recap' ? 'recap_10h' : key;
+        const meta = TOOL_CHECKOUT_MAP[metaKey] || TOOL_CHECKOUT_MAP[key];
         if (!meta) return true;
         if (!state.gmail || !state.gmail.includes('@')) {
           showToast('Gmail account အရင်ချိတ်ဆက်ပါ', true);
