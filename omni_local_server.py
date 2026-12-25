@@ -1169,6 +1169,153 @@ def pwa_icon_maskable_512():
         raise HTTPException(status_code=404, detail="icon-maskable-512.png not found")
     return FileResponse(str(p), media_type="image/png", headers={"Cache-Control": "public, max-age=86400"})
 
+
+# === Link Import: Direct MP4 + yt-dlp (+ optional YT_PROXY / YT_COOKIES_B64 / COBALT_API_URL, v12.3.1) ===
+@app.post("/api/fetch-video")
+async def api_fetch_video(payload: dict):
+    import base64
+    import urllib.request
+    raw_url = str((payload or {}).get("url") or "").strip()
+    if not re.match(r"^https?://", raw_url, flags=re.I):
+        raise HTTPException(status_code=400, detail="Link မမှန်ပါ — https:// ပါသော Link ထည့်ပေးပါ")
+
+    job_id = uuid.uuid4().hex[:12]
+    job_dir = MASTER_JOBS_DIR / job_id
+    job_dir.mkdir(parents=True, exist_ok=True)
+    out_mp4 = job_dir / "master.mp4"
+    title = "Imported Video"
+    max_bytes = 350 * 1024 * 1024
+
+    def _download_stream(dl_url: str, dest: Path) -> None:
+        req = urllib.request.Request(dl_url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(req, timeout=60) as resp, dest.open("wb") as f:
+            total = 0
+            while True:
+                chunk = resp.read(1024 * 1024)
+                if not chunk:
+                    break
+                total += len(chunk)
+                if total > max_bytes:
+                    raise HTTPException(status_code=413, detail="ဗီဒီယိုဖိုင် 350MB ကျော်နေပါသည် — MP4 Upload နဲ့ တင်ပေးပါ")
+                f.write(chunk)
+
+    # Case A: Direct video file URL (.mp4 / .webm / .mov / .mkv)
+    is_direct = bool(re.search(r"\.(mp4|mov|webm|mkv)(\?|$)", raw_url, flags=re.I))
+    if is_direct:
+        try:
+            _download_stream(raw_url, out_mp4)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Direct Link မှ ဗီဒီယို ဆွဲမရပါ: {str(e)[:120]}")
+    else:
+        # Case B: Optional Cobalt / External Downloader API (configured via Render env vars)
+        cobalt_url = os.environ.get("COBALT_API_URL", "").strip()
+        cobalt_key = os.environ.get("COBALT_API_KEY", "").strip()
+        yt_proxy = os.environ.get("YT_PROXY", "").strip()
+        yt_cookies_b64 = os.environ.get("YT_COOKIES_B64", "").strip()
+        cookies_path = None
+        got_via_cobalt = False
+
+        if cobalt_url:
+            try:
+                body = json.dumps({"url": raw_url, "videoQuality": "720", "filenameStyle": "basic"}).encode("utf-8")
+                hdrs = {"Accept": "application/json", "Content-Type": "application/json", "User-Agent": "OmniAI/12.3"}
+                if cobalt_key:
+                    hdrs["Authorization"] = f"Api-Key {cobalt_key}"
+                creq = urllib.request.Request(cobalt_url, data=body, headers=hdrs, method="POST")
+                with urllib.request.urlopen(creq, timeout=45) as cresp:
+                    cdata = json.loads(cresp.read().decode("utf-8", errors="ignore"))
+                dl_link = str(cdata.get("url") or "").strip()
+                if dl_link.startswith(("http://", "https://")):
+                    _download_stream(dl_link, out_mp4)
+                    if out_mp4.exists() and out_mp4.stat().st_size > 0:
+                        got_via_cobalt = True
+                        if cdata.get("filename"):
+                            title = str(cdata["filename"])[:80]
+            except Exception:
+                got_via_cobalt = False
+
+        # Case C: yt-dlp with optional YT_PROXY and YT_COOKIES_B64
+        if not got_via_cobalt:
+            cmd = [
+                "yt-dlp",
+                "--no-playlist",
+                "--no-warnings",
+                "--max-filesize", "350M",
+                "-f", "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/b[ext=mp4]/best",
+                "--merge-output-format", "mp4",
+                "-o", str(out_mp4),
+                "--print", "title",
+                "--no-simulate",
+            ]
+            if yt_proxy:
+                cmd.extend(["--proxy", yt_proxy])
+            if yt_cookies_b64:
+                try:
+                    cookies_path = job_dir / "yt_cookies.txt"
+                    cookies_path.write_bytes(base64.b64decode(yt_cookies_b64))
+                    cmd.extend(["--cookies", str(cookies_path)])
+                except Exception:
+                    cookies_path = None
+            cmd.append(raw_url)
+
+            try:
+                proc = subprocess.run(cmd, capture_output=True, text=True, timeout=180)
+            except subprocess.TimeoutExpired:
+                raise HTTPException(status_code=504, detail="ဗီဒီယိုဆွဲချိန် ကြာလွန်းနေပါသည် — ဗီဒီယိုတိုလေးစမ်းပါ (သို့ MP4 Upload သုံးပါ)")
+            except FileNotFoundError:
+                raise HTTPException(status_code=500, detail="Server မှာ yt-dlp မတပ်ရသေးပါ — Deploy အသစ်ပြန်လုပ်ပေးပါ")
+            finally:
+                if cookies_path and cookies_path.exists():
+                    try:
+                        cookies_path.unlink()
+                    except Exception:
+                        pass
+
+            if proc.returncode != 0 or not out_mp4.exists() or out_mp4.stat().st_size == 0:
+                err_low = (proc.stderr or "").lower()
+                if "sign in to confirm" in err_low or "bot" in err_low or "cookies" in err_low:
+                    raise HTTPException(
+                        status_code=422,
+                        detail="YouTube က Cloud IP ကို Bot-check ပိတ်ထားပါသည် — YT_PROXY / YT_COOKIES_B64 / COBALT_API_URL ထည့်ပါ သို့မဟုတ် MP4 Upload တင်ပေးပါ"
+                    )
+                if "file is larger than max-filesize" in err_low:
+                    raise HTTPException(status_code=413, detail="ဗီဒီယိုဖိုင် 350MB ကျော်နေပါသည် — MP4 Upload နဲ့ တင်ပေးပါ")
+                raise HTTPException(
+                    status_code=422,
+                    detail="ဒီ Link မှ ဗီဒီယို ဆွဲမရပါ — Bilibili / Direct MP4 link စမ်းပါ သို့မဟုတ် MP4 ဒေါင်းပြီး Upload တင်ပေးပါ"
+                )
+            t_lines = [ln.strip() for ln in (proc.stdout or "").splitlines() if ln.strip()]
+            if t_lines:
+                title = t_lines[-1][:80]
+
+    dur = _probe_duration_sec(out_mp4)
+    return {
+        "ok": True,
+        "job_id": job_id,
+        "filename": "master.mp4",
+        "title": title,
+        "duration_sec": round(dur, 2),
+        "size_bytes": out_mp4.stat().st_size,
+        "video_url": f"/api/master-file/{job_id}/master.mp4",
+    }
+
+
+# === Android TWA Fullscreen Verification (removes Chrome URL bar in APK, v12.3.2) ===
+@app.get("/.well-known/assetlinks.json")
+def twa_assetlinks():
+    env_json = os.environ.get("ASSETLINKS_JSON", "").strip()
+    if env_json:
+        try:
+            return JSONResponse(json.loads(env_json), headers={"Cache-Control": "no-store"})
+        except Exception:
+            pass
+    p = _PWA_DIR / "assetlinks.json"
+    if p.exists():
+        return FileResponse(str(p), media_type="application/json", headers={"Cache-Control": "no-store"})
+    return JSONResponse([], headers={"Cache-Control": "no-store"})
+
 if __name__ == "__main__":
     import uvicorn
     uvicorn.run(app, host=os.environ.get("HOST", "0.0.0.0"), port=int(os.environ.get("PORT", "8000")))

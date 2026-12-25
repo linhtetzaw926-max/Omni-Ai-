@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Omni AI — Movie Recap Studio · v12.2.0</title>
+  <title>Omni AI — Movie Recap Studio · v12.3.3</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -30,12 +30,16 @@
       user-select: text;
       -webkit-touch-callout: default;
     }
-    html, body {
-      overscroll-behavior-y: none;
+    html {
+      margin: 0; padding: 0;
+      height: auto;
+      overflow-x: clip;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
     }
 
-    html, body {
-      margin: 0; padding: 0; min-height: 100vh;
+    body {
+      margin: 0; padding: 0; min-height: 100vh; min-height: 100dvh;
       font-family: 'Inter', 'Noto Sans Myanmar', sans-serif;
       color: var(--text-main);
       background:
@@ -44,7 +48,10 @@
         radial-gradient(circle at 85% 78%, rgba(234, 88, 12, 0.16) 0%, transparent 46%),
         radial-gradient(circle at 18% 88%, rgba(245, 158, 11, 0.14) 0%, transparent 40%),
         linear-gradient(165deg, #0b0b10 0%, #100e12 52%, #08080b 100%);
-      overflow-x: hidden;
+      overflow-x: clip;
+      overflow-y: visible;
+      touch-action: pan-y;
+      -webkit-overflow-scrolling: touch;
     }
 
     .ambient-stage { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }
@@ -835,9 +842,7 @@
 
 
 
-    <button type="button" id="adminSupportBtn" class="mt-auto rounded-2xl p-3 glass glass-interactive flex items-center justify-between text-[12.5px] font-semibold text-white">
-      <span>💬 Omni Ai Admin သို့ ဆက်သွယ်ရန်</span><span class="text-amber-300">→</span>
-    </button>
+
   </aside>
 
   <!-- MODAL -->
@@ -1455,7 +1460,7 @@
         document.getElementById('gmClr').addEventListener('click', () => { state.gmail = ''; saveCreds(); renderHome(); closeModal(); });
       });
 
-      document.getElementById('adminSupportBtn').addEventListener('click', () => {
+      document.getElementById('adminSupportBtn')?.addEventListener('click', () => {
         closeMenu();
         openModal('Omni Ai Admin', `
           <div class="text-[13px] leading-relaxed">သက်တမ်းတိုးခြင်း သို့ အကူအညီလိုအပ်ပါက Account ID (<strong class="text-amber-200 select-none" style="user-select:none;-webkit-user-select:none;">${state.accountId || "Gmail ချိတ်ပါ"}</strong>) ဖြင့် ဆက်သွယ်နိုင်ပါသည်။</div>
@@ -1553,12 +1558,51 @@
         showToast('Video MP4 ထည့်သွင်းပြီးပါပြီ ✓');
       });
 
-      document.getElementById('s2FetchLinkBtn').addEventListener('click', () => {
-        const url = document.getElementById('s2LinkInput').value.trim();
-        if (!/^https?:\/\/.+/i.test(url)) { showToast('Link မမှန်ပါ — https:// ပါသော Link ထည့်ပါ', true); return; }
-        uploadedFile = null;
-        revealStep2Size();
-        showToast('Link ထည့်သွင်းပြီးပါပြီ ✓');
+      document.getElementById('s2FetchLinkBtn').addEventListener('click', async () => {
+        const btn = document.getElementById('s2FetchLinkBtn');
+        const url = (document.getElementById('s2LinkInput').value || '').trim();
+        if (!/^https?:\/\/.+/i.test(url)) {
+          showToast('Link မမှန်ပါ — https:// ပါသော Link ထည့်ပါ', true);
+          return;
+        }
+        const origText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'ဗီဒီယို ဆွဲယူနေပါသည်...';
+        try {
+          const res = await fetch(`${OMNI_API_BASE}/api/fetch-video`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok || !data.video_url) {
+            throw new Error(data.detail || 'ဒီ Link မှ ဗီဒီယို ဆွဲမရပါ — MP4 Upload နဲ့ တင်ပေးပါ');
+          }
+          btn.textContent = 'Preview တင်နေပါသည်...';
+          const fullUrl = data.video_url.startsWith('http') ? data.video_url : `${OMNI_API_BASE}${data.video_url}`;
+          const vRes = await fetch(fullUrl);
+          if (!vRes.ok) throw new Error('ဗီဒီယိုဖိုင် ပြန်ယူမရပါ — MP4 Upload နဲ့ စမ်းကြည့်ပါ');
+          const vBlob = await vRes.blob();
+          const safeName = (data.filename || 'imported_video.mp4');
+          uploadedFile = new File([vBlob], safeName, { type: vBlob.type || 'video/mp4' });
+          state.uploadedFile = uploadedFile;
+          if (typeof mmState !== 'undefined' && data.job_id) {
+            mmState.jobId = data.job_id;
+            mmState.durationSec = Number(data.duration_sec || 0);
+          }
+          if (state.videoUrl && state.videoUrl.startsWith('blob:')) {
+            try { URL.revokeObjectURL(state.videoUrl); } catch (e) {}
+          }
+          state.videoUrl = URL.createObjectURL(uploadedFile);
+          document.getElementById('editPreviewVideo').src = state.videoUrl;
+          document.getElementById('genPreviewVideo').src = state.videoUrl;
+          revealStep2Size();
+        } catch (err) {
+          showToast(err.message || 'Link မှ ဗီဒီယို ဆွဲမရပါ — MP4 Upload နဲ့ တင်ပေးပါ', true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = origText;
+        }
       });
 
       function renderSizeGrid() {
